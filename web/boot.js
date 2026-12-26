@@ -130,7 +130,7 @@
     }).then(function () {
       document.dispatchEvent(new CustomEvent("piker:listo", { detail: s }));
       if (q.get("sin_salir") === "1") return;                // pruebas: no avisar
-      return fetch("/api/listo", { method: "POST", cache: "no-store" }).catch(function () {});   // ...y avisa: el lanzador cierra la pantalla y queda el escritorio
+      return fetch("/api/listo", { method: "POST", cache: "no-store", headers: { "X-Piker": "1" } }).catch(function () {});   // ...y avisa: el lanzador cierra la pantalla y queda el escritorio
     });
   });
 })();

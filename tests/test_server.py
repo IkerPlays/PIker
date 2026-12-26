@@ -68,15 +68,17 @@ class Http(unittest.TestCase):
         self.assertIn("image/png", self.get("/assets/logo.png").headers["Content-Type"])
         self.assertIn("css", self.get("/boot.css").headers["Content-Type"])
 
-    def post(self, ruta):
-        req = urllib.request.Request(self.base + ruta, data=b"", method="POST")
+    def post(self, ruta, cuerpo=b"", cabecera=True):
+        req = urllib.request.Request(self.base + ruta, data=cuerpo, method="POST")
+        if cabecera:
+            req.add_header("X-Piker", "1")
         return urllib.request.urlopen(req, timeout=5)
 
     def test_listo_solo_despues_de_avisar(self):
         server.ESTADO["listo"] = False
-        self.assertFalse(json.load(self.get("/api/estado"))["listo"])
+        self.assertFalse(json.load(self.get("/api/arranque"))["listo"])
         self.assertTrue(json.load(self.post("/api/listo"))["listo"])
-        self.assertTrue(json.load(self.get("/api/estado"))["listo"])
+        self.assertTrue(json.load(self.get("/api/arranque"))["listo"])
         server.ESTADO["listo"] = False
 
     def test_post_a_otra_ruta_da_404(self):

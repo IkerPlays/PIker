@@ -6,7 +6,7 @@ PUERTO="${PIKER_PORT:-8080}"
 BASE="http://127.0.0.1:${PUERTO}"
 MAX="${PIKER_MAX_SEGUNDOS:-40}"                              # seguridad: si la pagina falla, no se queda tapando el escritorio
 for i in $(seq 1 60); do                                     # espera hasta 30 s a que el servidor responda
-  curl -fs -o /dev/null "$BASE/api/estado" && break
+  curl -fs -o /dev/null "$BASE/api/arranque" && break
   sleep 0.5
 done
 NAV="$(command -v chromium-browser || command -v chromium || true)"
@@ -19,7 +19,7 @@ cerrar() { kill "$PID" 2>/dev/null; sleep 0.5; kill -9 "$PID" 2>/dev/null; rm -r
 trap cerrar EXIT
 for i in $(seq 1 $((MAX * 4))); do
   kill -0 "$PID" 2>/dev/null || exit 0                       # la cerraron a mano
-  if curl -fs "$BASE/api/estado" | grep -q '"listo": true'; then break; fi
+  if curl -fs "$BASE/api/arranque" | grep -q '"listo": true'; then break; fi
   sleep 0.25
 done
 exit 0                                                       # el trap cierra Chromium: aparece el escritorio

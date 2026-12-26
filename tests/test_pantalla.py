@@ -63,7 +63,7 @@ class Lanzador(unittest.TestCase):
         time.sleep(0.5)
         self.assertTrue(self.vivo(pid))                    # mientras la pagina no avisa, sigue abierto
         self.assertIsNone(p.poll())
-        urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/api/listo" % self.port, data=b"", method="POST"), timeout=5)
+        urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/api/listo" % self.port, data=b"", method="POST", headers={"X-Piker": "1"}), timeout=5)
         self.assertTrue(self.esperar(lambda: p.poll() is not None), "el lanzador no termino")
         self.assertEqual(p.returncode, 0)
         self.assertTrue(self.esperar(lambda: not self.vivo(pid)), "Chromium sigue abierto")

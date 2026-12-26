@@ -1,0 +1,109 @@
+"""Configuracion comun de PIker: /etc/piker/piker.conf (o PIKER_CONFIG) con valores por defecto.
+
+Todas las lecturas toleran archivos que faltan, rotos o con valores raros: devuelven el valor por defecto.
+"""
+import configparser
+import os
+import re
+
+DEFAULTS = {
+    ("user", "name"): "",
+    ("boot", "sound"): "true",
+    ("boot", "volume"): "0.22",
+    ("display", "brightness"): "100",
+    ("display", "night_mode"): "auto",          # auto | on | off
+    ("display", "night_from"): "21",
+    ("display", "night_to"): "7",
+    ("display", "night_level"): "40",
+    ("saver", "enabled"): "true",
+    ("saver", "after_minutes"): "5",
+    ("saver", "photos_dir"): "",
+    ("oled", "enabled"): "true",
+    ("oled", "chip"): "ssd1306",                # ssd1306 | sh1106
+    ("oled", "address"): "0x3C",
+    ("oled", "bus"): "1",
+    ("oled", "rotate"): "false",
+    ("oled", "contrast"): "120",
+    ("oled", "off_from"): "-1",
+    ("oled", "off_to"): "-1",
+    ("sensor", "enabled"): "true",
+    ("sensor", "address"): "0x76",
+    ("sensor", "bus"): "1",
+    ("sensor", "interval_s"): "60",
+    ("sensor", "temp_offset"): "0",             # correccion en grados si el sensor mide caliente
+    ("sd", "photos_dest"): "",
+    ("backup", "dir"): "",
+    ("backup", "keep"): "5",
+    ("gestures", "enabled"): "true",
+    ("gestures", "edge_px"): "40",
+    ("dev", "enabled"): "false",
+}
+
+
+def path(env=None):
+    env = os.environ if env is None else env
+    return env.get("PIKER_CONFIG", "/etc/piker/piker.conf")
+
+
+def load(config_path=None, env=None):
+    cp = configparser.ConfigParser(interpolation=None, inline_comment_prefixes=("#",))
+    try:
+        cp.read(config_path or path(env), encoding="utf-8")
+    except (configparser.Error, OSError, UnicodeError):
+        cp = configparser.ConfigParser(interpolation=None)
+    return cp
+
+
+def get(cp, section, key):
+    try:
+        v = cp.get(section, key, fallback=None)
+    except (configparser.Error, ValueError):
+        v = None
+    if v is None or v.strip() == "":
+        return DEFAULTS.get((section, key), "")
+    return v.strip()
+
+
+def get_bool(cp, section, key):
+    v = get(cp, section, key).lower()
+    if v in ("1", "true", "yes", "si", "sí", "on"):
+        return True
+    if v in ("0", "false", "no", "off"):
+        return False
+    return DEFAULTS.get((section, key), "false").lower() in ("1", "true", "yes", "si", "on")
+
+
+def get_int(cp, section, key, lo=None, hi=None):
+    raw = get(cp, section, key)
+    try:
+        v = int(str(raw), 0)
+    except ValueError:
+        v = int(DEFAULTS.get((section, key), "0"), 0)
+    if lo is not None:
+        v = max(lo, v)
+    if hi is not None:
+        v = min(hi, v)
+    return v
+
+
+def get_float(cp, section, key, lo=None, hi=None):
+    try:
+        v = float(get(cp, section, key))
+        if v != v:
+            raise ValueError
+    except ValueError:
+        v = float(DEFAULTS.get((section, key), "0"))
+    if lo is not None:
+        v = max(lo, v)
+    if hi is not None:
+        v = min(hi, v)
+    return v
+
+
+def state_dir(env=None):
+    env = os.environ if env is None else env
+    return env.get("PIKER_STATE_DIR") or os.path.dirname(env.get("PIKER_STATE", "/var/lib/piker/estado.json"))
+
+
+def clean_text(s, n=60):
+    return re.sub(r"[\x00-\x1f\x7f]", "", str(s or "")).strip()[:n]
