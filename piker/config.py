@@ -19,6 +19,8 @@ DEFAULTS = {
     ("saver", "after_minutes"): "5",
     ("saver", "photos_dir"): "",
     ("oled", "enabled"): "true",
+    ("oled", "height"): "64",                   # 64 o 32
+    ("oled", "rotate_s"): "6",
     ("oled", "chip"): "ssd1306",                # ssd1306 | sh1106
     ("oled", "address"): "0x3C",
     ("oled", "bus"): "1",
@@ -107,3 +109,35 @@ def state_dir(env=None):
 
 def clean_text(s, n=60):
     return re.sub(r"[\x00-\x1f\x7f]", "", str(s or "")).strip()[:n]
+
+
+def state_file(name, env=None):
+    return os.path.join(state_dir(env), name)
+
+
+def write_json(path, obj):
+    """Escritura atomica de un JSON (para que otro proceso nunca lea un archivo a medias)."""
+    import json
+    import tempfile
+    d = os.path.dirname(path) or "."
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def read_json(path, default=None):
+    import json
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError, UnicodeError):
+        return default

@@ -1,0 +1,22 @@
+[Unit]
+Description=PIker: pantalla pequeña OLED
+After=piker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/piker
+Environment=PYTHONUNBUFFERED=1
+Environment=PIKER_STATE=/var/lib/piker/estado.json
+ExecStart=/usr/bin/python3 -m piker.oled.service
+StateDirectory=piker
+Restart=on-failure
+RestartSec=5
+# 3 = falta python3-smbus: reintentar no sirve de nada
+RestartPreventExitStatus=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

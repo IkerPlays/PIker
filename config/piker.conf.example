@@ -8,3 +8,21 @@ name = Iker
 sound = true
 # Volumen de 0 a 1.
 volume = 0.22
+
+[oled]
+# Pantalla pequeña por I2C (4 cables: VCC, GND, SDA, SCL). Activa I2C con: sudo raspi-config nonint do_i2c 0
+enabled = true
+# ssd1306 o sh1106. Si la imagen sale corrida 2 columnas o con basura en el borde, prueba sh1106.
+chip = ssd1306
+# 64 (128x64) o 32 (128x32)
+height = 64
+address = 0x3C
+bus = 1
+# true si la pantalla está montada del revés
+rotate = false
+contrast = 120
+# Segundos que se muestra cada página (hora, sistema, red, ambiente)
+rotate_s = 6
+# Se apaga entre estas horas (0-23) para alargar su vida. -1 = nunca.
+off_from = -1
+off_to = -1

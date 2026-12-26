@@ -49,3 +49,5 @@ h2 { font-size: 15px; font-weight: 600; color: var(--suave); margin: 18px 0 8px;
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .sprite { position: absolute; }
+.campo { min-height: 48px; min-width: 240px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--borde); background: rgba(255,255,255,.08); color: var(--texto); font: inherit; user-select: text; }
+.campo:focus { outline: 2px solid var(--acento); }
