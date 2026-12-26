@@ -20,6 +20,13 @@ METER = sysinfo.CpuMeter()
 ROUTES = {}                               # (metodo, ruta) -> funcion(req) -> (codigo, objeto)
 
 
+class Raw:
+    """Respuesta binaria de una ruta (por ejemplo una foto)."""
+
+    def __init__(self, datos, tipo):
+        self.datos, self.tipo = datos, tipo
+
+
 class ApiError(Exception):
     def __init__(self, code, msg):
         super().__init__(msg)
@@ -181,6 +188,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:                              # un fallo de un modulo no tumba el servidor
             print("PIker: error en %s %s: %r" % (metodo, ruta, e), file=sys.stderr, flush=True)
             return self._json(500, {"error": "error interno"})
+        if isinstance(obj, Raw):
+            return self._enviar(codigo, obj.datos, obj.tipo)
         self._json(codigo, obj)
 
     def do_GET(self):

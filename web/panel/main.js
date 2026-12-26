@@ -23,4 +23,21 @@
   mostrar(location.hash.slice(1) || guardada || "inicio");
   window.addEventListener("hashchange", function () { mostrar(location.hash.slice(1)); });
   window.PIKER_MOSTRAR = mostrar;
+
+  function vecino(d) {
+    var i = PIKER.tabs.findIndex(function (x) { return x.id === activa; }), n = PIKER.tabs.length;
+    mostrar(PIKER.tabs[(i + d + n) % n].id);
+  }
+  PIKER_PANTALLA.iniciar();
+  PIKER_TECLADO.iniciar();
+  PIKER_GESTOS.iniciar({
+    activo: function () { return PIKER_PANTALLA.ajustes().gestos !== false && !PIKER_PANTALLA.activo() && !document.body.classList.contains("con-teclado"); },
+    borde: function () { return PIKER_PANTALLA.ajustes().borde_px || 40; },
+    gesto: function (g) {
+      if (g.tipo === "abajo" && g.borde === "arriba") PIKER_RAPIDOS.abrir();
+      else if (g.tipo === "arriba") PIKER_RAPIDOS.cerrar();
+      else if (g.tipo === "izquierda") vecino(1);
+      else if (g.tipo === "derecha") vecino(-1);
+    }
+  });
 })();

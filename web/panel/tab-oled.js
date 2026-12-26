@@ -1,5 +1,5 @@
 "use strict";
-PIKER.registrar({ id: "oled", titulo: "Pantalla", icono: "i-oled", montar: function (raiz) {
+PIKER.registrar({ id: "oled", titulo: "Mini pantalla", icono: "i-oled", montar: function (raiz) {
   var el = PIKER.el;
   raiz.appendChild(el("h1", { texto: "Pantalla pequeña" }));
   var estado = el("span", { clase: "etiqueta", texto: "comprobando…" }), detalle = el("p", { clase: "nota" });
