@@ -80,7 +80,13 @@
   }
   function ocultar() { texto.classList.remove("visible"); texto.classList.add("sale"); }
 
-  Promise.all([progreso(T.barra, 100), saludo()]).then(function (res) {
+  // Espera (como mucho 2 s) a que la fuente Starborn cargue, para que el texto no salte de una letra a otra.
+  function fuente() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.race([document.fonts.load('32px "Starborn"').catch(function () {}), espera(2000)]);
+  }
+
+  Promise.all([progreso(T.barra, 100), saludo(), fuente()]).then(function (res) {
     var s = res[1];
     document.body.dataset.parte = s.parte || "noche";
     var son = s.sonido || { activo: true, volumen: 0.22 };

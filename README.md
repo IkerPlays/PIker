@@ -16,6 +16,10 @@ Recargar la página durante el mismo arranque no cuenta como «de nuevo»: se re
 
 `web/assets/logo.png` (PNG con fondo transparente y letras claras). Para cambiarlo, sustituye ese archivo y ajusta `width` y `height` en `web/boot.html`.
 
+## Fuente (Starborn)
+
+Todos los textos de la pantalla de arranque (el saludo y «Creado por: Iker Santana») usan la fuente **Starborn**. Falta el archivo: colócalo en `web/assets/Starborn.ttf` (o `Starborn.otf`). Mientras no esté, se usa una fuente normal de respaldo. Revisa la licencia de la fuente antes de usarla en un producto.
+
 ## Sonido
 
 Se genera en el navegador (sin archivos de audio). En `/etc/piker/piker.conf`:
