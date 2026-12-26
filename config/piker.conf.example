@@ -1,0 +1,4 @@
+# Copia este archivo a /etc/piker/piker.conf
+[user]
+# Nombre que sale en el saludo. Si lo dejas vacío, se usa el usuario del sistema.
+name = Iker

@@ -1,0 +1,19 @@
+[Unit]
+Description=PIker (servidor local de la pantalla)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/piker
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m piker.server
+StateDirectory=piker
+Environment=PIKER_STATE=/var/lib/piker/estado.json
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

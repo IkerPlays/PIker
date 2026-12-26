@@ -1,0 +1,78 @@
+import json
+import os
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+from piker import server
+
+
+class ArchivoWeb(unittest.TestCase):
+    def test_raiz_es_la_pantalla_de_arranque(self):
+        self.assertTrue(server.archivo_web("/").endswith("boot.html"))
+
+    def test_no_sale_de_la_carpeta(self):
+        for ruta in ("/../README.md", "/../../etc/passwd", "/%2e%2e/README.md", "/assets/../../piker/server.py", "\\boot.html", "/boot.html\x00.png"):
+            self.assertIsNone(server.archivo_web(ruta), ruta)
+
+    def test_no_existe(self):
+        self.assertIsNone(server.archivo_web("/nada.html"))
+
+
+class Http(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.mkdtemp(prefix="piker-test-")
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        conf = os.path.join(d, "piker.conf")
+        with open(conf, "w", encoding="utf-8") as f:
+            f.write("[user]\nname = Iker\n")
+        self.old = {k: os.environ.get(k) for k in ("PIKER_STATE", "PIKER_CONFIG")}
+        os.environ["PIKER_STATE"] = os.path.join(d, "estado.json")
+        os.environ["PIKER_CONFIG"] = conf
+        self.addCleanup(self.restaurar)
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+        self.base = "http://127.0.0.1:%d" % self.srv.server_address[1]
+
+    def restaurar(self):
+        for k, v in self.old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def get(self, ruta):
+        return urllib.request.urlopen(self.base + ruta, timeout=5)
+
+    def test_saludo(self):
+        r = self.get("/api/saludo")
+        d = json.load(r)
+        self.assertEqual(d["nombre"], "Iker")
+        self.assertIn(d["tipo"], ("primera", "otra"))
+        self.assertTrue(d["linea1"].startswith("Bienvenido"))
+        self.assertEqual(r.headers["Cache-Control"], "no-store")
+
+    def test_pagina_y_cabeceras(self):
+        r = self.get("/")
+        self.assertIn("text/html", r.headers["Content-Type"])
+        self.assertIn("default-src 'self'", r.headers["Content-Security-Policy"])
+        self.assertEqual(r.headers["X-Content-Type-Options"], "nosniff")
+        self.assertIn(b"boot.js", r.read())
+
+    def test_activos(self):
+        self.assertIn("image/svg+xml", self.get("/assets/logo.svg").headers["Content-Type"])
+        self.assertIn("css", self.get("/boot.css").headers["Content-Type"])
+
+    def test_404(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.get("/../README.md")
+        self.assertEqual(cm.exception.code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIker</title>
+<link rel="stylesheet" href="boot.css">
+</head>
+<body data-fase="carga" data-parte="noche">
+<div class="fondo" aria-hidden="true">
+  <div class="anillo"></div>
+  <span class="burbuja b1"></span><span class="burbuja b2"></span><span class="burbuja b3"></span>
+  <span class="burbuja b4"></span><span class="burbuja b5"></span><span class="burbuja b6"></span>
+</div>
+<main class="escena" aria-live="polite">
+  <p id="texto" class="texto"></p>
+</main>
+<section class="carga" aria-label="Cargando">
+  <img class="logo" src="assets/logo.svg" alt="Logo del estudio">
+  <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="relleno"></i></div>
+</section>
+<script src="boot.js"></script>
+</body>
+</html>
