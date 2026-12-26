@@ -16,7 +16,6 @@ Estado de cada pieza. «Sin verificar» significa que no he podido leer la ficha
 - Una microSD buena de marca (A2, 64 GB o más). Para la Pi sola; sin SSD por ahora.
 - Fuente oficial de 27 W para la Pi 5.
 
-- Fuente oficial de 27 W para la Pi 5 (necesaria con SSD).
 
 ## Descartado
 
