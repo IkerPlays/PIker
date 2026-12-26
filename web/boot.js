@@ -72,8 +72,26 @@
       .catch(function () { return { linea1: "Bienvenido", linea2: "Hola", parte: "noche" }; });
   }
 
+  // Starborn no trae tildes ni ñ: se dibuja la letra base y encima el signo de la propia fuente (' para la tilde, ~ para la ñ).
+  var ACENTOS = { "á": ["A", "'"], "é": ["E", "'"], "í": ["I", "'"], "ó": ["O", "'"], "ú": ["U", "'"], "ñ": ["N", "~"],
+                  "Á": ["A", "'"], "É": ["E", "'"], "Í": ["I", "'"], "Ó": ["O", "'"], "Ú": ["U", "'"], "Ñ": ["N", "~"] };
+  function componer(el, linea) {
+    el.textContent = "";                                       // solo nodos de texto y span: el nombre nunca se interpreta como HTML
+    var tramo = "";
+    Array.from(linea).forEach(function (c) {
+      var a = ACENTOS[c];
+      if (!a) { tramo += c; return; }
+      if (tramo) { el.appendChild(document.createTextNode(tramo)); tramo = ""; }
+      var sp = document.createElement("span");
+      sp.className = "ac"; sp.dataset.m = a[1]; sp.textContent = a[0];
+      el.appendChild(sp);
+    });
+    if (tramo) el.appendChild(document.createTextNode(tramo));
+    el.setAttribute("aria-label", linea);                     // lectores de pantalla y pruebas leen el texto real, con tildes
+  }
+
   function mostrar(linea) {
-    texto.textContent = linea;                                // textContent: el nombre nunca se interpreta como HTML
+    componer(texto, linea);
     texto.classList.remove("sale");
     void texto.offsetWidth;
     texto.classList.add("visible");

@@ -18,7 +18,9 @@ Recargar la página durante el mismo arranque no cuenta como «de nuevo»: se re
 
 ## Fuente (Starborn)
 
-Todos los textos de la pantalla de arranque (el saludo y «Creado por: Iker Santana») usan la fuente **Starborn**. Falta el archivo: colócalo en `web/assets/Starborn.ttf` (o `Starborn.otf`). Mientras no esté, se usa una fuente normal de respaldo. Revisa la licencia de la fuente antes de usarla en un producto.
+Todos los textos de la pantalla de arranque (el saludo y «Creado por: Iker Santana») usan la fuente **Starborn**. El archivo está en `web/assets/Starborn.ttf`; si faltara, se usa una fuente normal de respaldo.
+
+Particularidades de Starborn: la **A se dibuja como una estrella** y no tiene tildes ni ñ. Las tildes y la ñ se componen en `web/boot.js` (letra base + el signo `'` o `~` de la propia fuente). El texto real queda en el atributo `aria-label` del saludo. Revisa la licencia de la fuente antes de usarla en un producto.
 
 ## Sonido
 

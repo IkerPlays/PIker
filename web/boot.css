@@ -47,6 +47,8 @@ body[data-fase="salida"] { opacity: 0; }
 .escena { position: fixed; inset: 0; display: grid; place-items: center; padding: 0 8vw; text-align: center; }
 .texto { font-size: clamp(26px, 6vmin, 64px); font-weight: 400; letter-spacing: .02em; line-height: 1.2; text-shadow: 0 2px 30px rgba(0,0,0,.35);
   opacity: 0; transform: translateY(14px) scale(.985); filter: blur(8px); transition: opacity 1.1s ease, transform 1.1s cubic-bezier(.2,.7,.2,1), filter 1.1s ease; }
+.texto .ac { position: relative; display: inline-block; }
+.texto .ac::after { content: attr(data-m); position: absolute; left: 50%; top: -.42em; transform: translateX(-50%); font-size: .8em; line-height: 1; }
 .texto.visible { opacity: 1; transform: none; filter: none; }
 .texto.sale { opacity: 0; transform: translateY(-14px) scale(1.01); filter: blur(8px); }
 
