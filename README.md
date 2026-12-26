@@ -4,8 +4,8 @@ Sistema para Raspberry Pi 5: PC portátil con pantalla táctil. Sustituye a PiCo
 
 ## Lo que hay por ahora: pantalla de arranque
 
-1. Logo del estudio (Iker's Studio) con una barra de carga abajo.
-2. Transición suave a un fondo de burbujas de gradiente.
+1. Logo del estudio (Iker's Studio), debajo «Creado por: Iker Santana» y una barra de carga abajo.
+2. Transición suave a un fondo de burbujas de gradiente que se mueven, con un sonido ambiente suave que sube poco a poco y se apaga al final.
 3. Saludo: **«Bienvenido, Nombre»** la primera vez, **«Bienvenido de nuevo, Nombre»** en los siguientes arranques.
 4. Cambia a **Buenos días / Buenas tardes / Buenas noches, Nombre** según la hora (6-11 días, 12-19 tardes, 20-5 noches). La paleta de colores cambia con ello.
 5. Se funde a negro y **se cierra la pantalla: queda el escritorio normal** de Raspberry Pi OS.
@@ -15,6 +15,16 @@ Recargar la página durante el mismo arranque no cuenta como «de nuevo»: se re
 ## Logo
 
 `web/assets/logo.png` (PNG con fondo transparente y letras claras). Para cambiarlo, sustituye ese archivo y ajusta `width` y `height` en `web/boot.html`.
+
+## Sonido
+
+Se genera en el navegador (sin archivos de audio). En `/etc/piker/piker.conf`:
+
+    [boot]
+    sound = true
+    volume = 0.22
+
+`sound = false` lo desactiva. Con `?silencio=1` en la dirección también se silencia (pruebas).
 
 ## Nombre
 

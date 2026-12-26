@@ -105,5 +105,33 @@ class Nombre(Base):
         self.assertEqual(welcome.nombre_de_usuario(self.conf, {}), "Raúl")
 
 
+class Sonido(Base):
+    def escribir(self, txt):
+        with open(self.conf, "w", encoding="utf-8") as f:
+            f.write(txt)
+
+    def test_por_defecto(self):
+        self.assertEqual(welcome.ajustes_sonido(os.path.join(self.d, "nada"), {}), {"activo": True, "volumen": 0.22})
+
+    def test_del_config(self):
+        self.escribir("[boot]\nsound = false\nvolume = 0.5\n")
+        self.assertEqual(welcome.ajustes_sonido(self.conf, {}), {"activo": False, "volumen": 0.5})
+
+    def test_volumen_acotado(self):
+        self.escribir("[boot]\nvolume = 7\n")
+        self.assertEqual(welcome.ajustes_sonido(self.conf, {})["volumen"], 1.0)
+        self.escribir("[boot]\nvolume = -3\n")
+        self.assertEqual(welcome.ajustes_sonido(self.conf, {})["volumen"], 0.0)
+
+    def test_valores_raros_no_fallan(self):
+        for txt in ("[boot]\nvolume = mucho\n", "[boot]\nsound = quizas\n", "[boot]\nvolume = nan\n"):
+            self.escribir(txt)
+            r = welcome.ajustes_sonido(self.conf, {})
+            self.assertTrue(0.0 <= r["volumen"] <= 1.0)
+
+    def test_va_en_el_saludo(self):
+        self.assertIn("sonido", self.hola())
+
+
 if __name__ == "__main__":
     unittest.main()

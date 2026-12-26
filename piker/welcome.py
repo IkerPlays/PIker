@@ -43,6 +43,22 @@ def nombre_de_usuario(config_path=None, env=None):
     return login[:1].upper() + login[1:] if login else "amigo"
 
 
+def ajustes_sonido(config_path=None, env=None):
+    """[boot] sound (true/false) y volume (0 a 1) del config. Por defecto: sonido suave activado a 0,22."""
+    env = os.environ if env is None else env
+    path = config_path or env.get("PIKER_CONFIG", "/etc/piker/piker.conf")
+    cp = configparser.ConfigParser()
+    try:
+        cp.read(path, encoding="utf-8")
+        activo = cp.getboolean("boot", "sound", fallback=True)
+        vol = cp.getfloat("boot", "volume", fallback=0.22)
+    except (configparser.Error, OSError, UnicodeError, ValueError):
+        activo, vol = True, 0.22
+    if vol != vol:                                   # NaN
+        vol = 0.22
+    return {"activo": bool(activo), "volumen": round(min(1.0, max(0.0, vol)), 3)}
+
+
 def leer_boot_id(path=BOOT_ID_FILE):
     try:
         with open(path, encoding="utf-8") as f:
@@ -100,4 +116,5 @@ def saludo(ahora=None, state_path=None, boot_id=None, config_path=None, env=None
         "linea1": ("Bienvenido, " if tipo == "primera" else "Bienvenido de nuevo, ") + nombre,
         "linea2": momento + ", " + nombre,
         "parte": parte,
+        "sonido": ajustes_sonido(config_path, env),
     }

@@ -2,3 +2,9 @@
 [user]
 # Nombre que sale en el saludo. Si lo dejas vacío, se usa el usuario del sistema.
 name = Iker
+
+[boot]
+# Sonido suave de fondo en la pantalla de arranque.
+sound = true
+# Volumen de 0 a 1.
+volume = 0.22

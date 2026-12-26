@@ -13,6 +13,8 @@ body { background: radial-gradient(120% 120% at 50% 40%, var(--f2), var(--f1)); 
 /* Fase de carga: logo y barra */
 .carga { position: fixed; inset: 0; display: grid; place-items: center; background: #05060d; transition: opacity .9s ease, visibility .9s; }
 .logo { width: min(66vw, 640px); height: auto; animation: respira 3s ease-in-out infinite; }
+.firma { position: absolute; left: 0; right: 0; top: calc(50% + min(4.9vw, 47.5px) + 3.2vmin); text-align: center; font-size: clamp(13px, 2.4vmin, 22px); font-weight: 300; letter-spacing: .22em; text-transform: none; color: rgba(244,246,255,.72); }
+.firma b { font-weight: 500; color: rgba(244,246,255,.92); }
 .barra { position: absolute; left: 50%; bottom: 9vh; width: min(52vw, 520px); height: 6px; transform: translateX(-50%); border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
 .barra i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #8ec5ff, #b48cff); box-shadow: 0 0 14px rgba(160,140,255,.7); }
 body:not([data-fase="carga"]) .carga { opacity: 0; visibility: hidden; }
@@ -22,16 +24,16 @@ body:not([data-fase="carga"]) .carga { opacity: 0; visibility: hidden; }
 .fondo { position: fixed; inset: 0; overflow: hidden; opacity: 0; transition: opacity 1.4s ease; }
 body[data-fase="saludo"] .fondo, body[data-fase="fin"] .fondo, body[data-fase="salida"] .fondo { opacity: 1; }
 .burbuja { position: absolute; border-radius: 50%; filter: blur(var(--blur, 28px)); opacity: .75; will-change: transform; animation: flota var(--dur, 16s) ease-in-out infinite alternate; }
-.b1 { width: 46vmin; height: 46vmin; left: 6%;  top: 8%;   background: radial-gradient(circle at 30% 30%, var(--c1), transparent 70%); --dur: 17s; }
-.b2 { width: 38vmin; height: 38vmin; right: 8%; top: 12%;  background: radial-gradient(circle at 60% 40%, var(--c2), transparent 70%); --dur: 21s; animation-delay: -4s; }
-.b3 { width: 52vmin; height: 52vmin; left: 30%; bottom: -14%; background: radial-gradient(circle at 50% 50%, var(--c3), transparent 70%); --dur: 24s; animation-delay: -9s; }
-.b4 { width: 22vmin; height: 22vmin; left: 14%; bottom: 14%; background: radial-gradient(circle, var(--c2), transparent 70%); --dur: 13s; --blur: 18px; animation-delay: -2s; }
-.b5 { width: 18vmin; height: 18vmin; right: 18%; bottom: 22%; background: radial-gradient(circle, var(--c1), transparent 70%); --dur: 15s; --blur: 16px; animation-delay: -6s; }
-.b6 { width: 14vmin; height: 14vmin; left: 52%; top: 6%; background: radial-gradient(circle, var(--c3), transparent 70%); --dur: 12s; --blur: 14px; animation-delay: -1s; }
+.b1 { width: 46vmin; height: 46vmin; left: 6%;  top: 8%;   background: radial-gradient(circle at 30% 30%, var(--c1), transparent 70%); --dur: 9s;  --dx: 14vmin;  --dy: 10vmin; }
+.b2 { width: 38vmin; height: 38vmin; right: 8%; top: 12%;  background: radial-gradient(circle at 60% 40%, var(--c2), transparent 70%); --dur: 11s; --dx: -16vmin; --dy: 12vmin; animation-delay: -3s; }
+.b3 { width: 52vmin; height: 52vmin; left: 30%; bottom: -14%; background: radial-gradient(circle at 50% 50%, var(--c3), transparent 70%); --dur: 13s; --dx: 12vmin; --dy: -14vmin; animation-delay: -6s; }
+.b4 { width: 22vmin; height: 22vmin; left: 14%; bottom: 14%; background: radial-gradient(circle, var(--c2), transparent 70%); --dur: 7s;  --dx: 18vmin;  --dy: -12vmin; --blur: 18px; animation-delay: -2s; }
+.b5 { width: 18vmin; height: 18vmin; right: 18%; bottom: 22%; background: radial-gradient(circle, var(--c1), transparent 70%); --dur: 8s;  --dx: -14vmin; --dy: -16vmin; --blur: 16px; animation-delay: -5s; }
+.b6 { width: 14vmin; height: 14vmin; left: 52%; top: 6%; background: radial-gradient(circle, var(--c3), transparent 70%); --dur: 6s;  --dx: -20vmin; --dy: 14vmin; --blur: 14px; animation-delay: -1s; }
 @keyframes flota {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(5vmin, -4vmin, 0) scale(1.12); }
-  100% { transform: translate3d(-4vmin, 5vmin, 0) scale(.94); }
+  50%  { transform: translate3d(calc(var(--dx) * .5), calc(var(--dy) * -.7), 0) scale(1.16); }
+  100% { transform: translate3d(var(--dx), var(--dy), 0) scale(.9); }
 }
 
 /* Salida: se funde a negro y la pagina avisa de que ha terminado */
