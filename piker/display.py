@@ -122,7 +122,7 @@ def tiene_brillo(which=shutil.which, glob_=glob.glob):
 
 def carpeta_fotos(cp, env=None):
     d = config.get(cp, "saver", "photos_dir")
-    return d or os.path.join(os.path.expanduser("~"), "Imágenes", "PIker")
+    return d or config.state_file("fotos", env)
 
 
 def listar_fotos(carpeta, limite=300):

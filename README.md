@@ -2,7 +2,7 @@
 
 Sistema para Raspberry Pi 5: PC portátil con pantalla táctil. Sustituye a PiCore, rehecho desde cero.
 
-## Lo que hay por ahora: pantalla de arranque
+## Pantalla de arranque
 
 1. Logo del estudio (Iker's Studio), debajo «Creado por: Iker Santana» y una barra de carga abajo.
 2. Transición suave a un fondo de burbujas de gradiente que se mueven, con un sonido ambiente suave que sube poco a poco y se apaga al final.
@@ -39,15 +39,67 @@ Se genera en el navegador (sin archivos de audio). En `/etc/piker/piker.conf`:
     [user]
     name = Iker
 
+## Qué incluye
+
+PIker es una capa de sistema y un panel sobre el escritorio normal de Raspberry Pi OS:
+
+| Parte | Qué hace |
+| --- | --- |
+| **Panel** (`/panel`) | Pestañas: Inicio, Sistema, Ambiente, Tarjeta SD, Audio, Pantalla, Mini pantalla y Dev. Se abre con el icono «PIker» del menú. |
+| **Sistema** | Temperatura, CPU, memoria, disco, IP y tiempo encendida; aviso si la fuente es floja; copias de seguridad; actualizar (`git pull --ff-only`); reiniciar y apagar con confirmación. |
+| **Mini pantalla** | OLED I2C (SSD1306 o SH1106, 128x64 o 128x32): hora, sistema, red, ambiente y avisos. Se apaga a las horas que elijas. |
+| **Ambiente** | Sensor BME280: temperatura, humedad y presión, historial con gráfica (1 h, 24 h, 7 d) y alertas en la mini pantalla. |
+| **Tarjeta SD** | Detecta tarjetas y memorias USB, importa fotos y vídeos sin sobrescribir nada, y las expulsa con seguridad. |
+| **Audio** | Adaptador USB con jack: elegir salida y entrada, volumen (máx. 100 %), silencio, prueba de altavoz y de micrófono. |
+| **Pantalla** | Modo noche (automático, siempre o nunca), brillo, salvapantallas con burbujas, reloj y tus fotos. |
+| **Gestos** | Deslizar a izquierda o derecha cambia de sección; hacia abajo desde el borde de arriba abre los ajustes rápidos. |
+| **Teclado** | Teclado en pantalla en español (ñ, tildes, números y símbolos) que aparece al tocar un campo de texto. |
+| **Dev** | Registros, estado de servicios, reinicio de servicios de PIker, comandos de diagnóstico de una lista cerrada y lista de rutas de la API. Desactivado por defecto. |
+
+## Instalar en la Pi
+
+    git clone https://github.com/IkerPlays/PIker.git
+    cd PIker
+    sudo ./install.sh
+    sudo reboot
+
+El instalador pone los archivos en `/opt/piker`, instala lo necesario (`python3-pil`, `python3-smbus`, `i2c-tools`, `udisks2`, `pipewire-pulse`, `brightnessctl`, Chromium), activa I2C, crea `/etc/piker/piker.conf` y activa tres servicios (`piker`, `piker-oled`, `piker-sensor`). `sudo ./install.sh --quitar` lo desinstala sin borrar tu configuración ni tus datos.
+
+## Cableado (pantalla pequeña y sensor)
+
+Los dos usan I2C y pueden compartir los mismos cuatro cables (la OLED en 0x3C y el BME280 en 0x76):
+
+| Pin del módulo | Pin de la Pi |
+| --- | --- |
+| VCC / VIN | Pin 1 (3,3 V) |
+| GND | Pin 6 (GND) |
+| SDA | Pin 3 (GPIO 2) |
+| SCL | Pin 5 (GPIO 3) |
+
+Para comprobar que la Pi los ve: `sudo i2cdetect -y 1` (también en el panel, pestaña Dev → «i2c»). Debe salir `3c` (OLED) y `76` o `77` (sensor).
+Si la imagen de la OLED sale corrida 2 columnas o con basura en el borde, es un chip SH1106: pon `chip = sh1106`. Si sale del revés, `rotate = true`. Si mide 128x32, `height = 32`.
+Si el sensor da una temperatura más alta de lo real (está cerca de la Pi), usa `temp_offset = -2` (o lo que corresponda).
+
+## Configuración
+
+Todo en `/etc/piker/piker.conf` (ejemplo comentado en `config/piker.conf.example`). Los ajustes de pantalla que cambies desde el panel se guardan aparte, en `/var/lib/piker/ajustes.json`, y mandan sobre el archivo.
+
+Seguridad: el servidor solo escucha en `127.0.0.1`, rechaza peticiones con otro `Host`, exige la cabecera `X-Piker` en todas las operaciones que cambian algo, y apagar o reiniciar piden confirmación explícita. El modo Dev no abre ninguna terminal: solo ejecuta comandos de una lista cerrada, sin shell.
+
 ## Probar en el ordenador
 
     python3 -m piker.server          # http://127.0.0.1:8080
     PIKER_STATE=/tmp/estado.json PIKER_CONFIG=config/piker.conf.example python3 -m piker.server
-    python3 -m unittest discover tests
+    python3 -m unittest discover tests      # 182 pruebas (algunas usan node si está instalado)
 
 Con `?rapido=1` en la dirección, los tiempos se acortan (para pruebas).
 
-## En la Pi
+## Qué está probado y qué no
 
-`systemd/piker.service` arranca el servidor. `bin/piker-pantalla` abre Chromium en pantalla completa y lo cierra cuando la pantalla de arranque termina (si algo falla, lo cierra igualmente a los 40 s para no tapar el escritorio). Para que se abra al iniciar sesión, copia `config/piker-pantalla.desktop` a `~/.config/autostart/`.
-**Todavía no se ha probado en una Raspberry Pi real**: solo en un navegador de pruebas y con tests.
+Probado con tests automáticos (182) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
+
+**Todavía no se ha probado en una Raspberry Pi real**, ni con la pantalla táctil, la OLED, el BME280, el lector de tarjetas o el adaptador de audio reales. Lo más probable que haya que ajustar al tenerlos: el chip y la dirección de la OLED, la dirección del sensor, el nombre de los dispositivos de audio y que `brightnessctl` funcione con tu pantalla (muchas pantallas HDMI no permiten cambiar el brillo por software; en ese caso el modo noche solo oscurece la imagen). El salvapantallas y el teclado funcionan dentro del panel de PIker, no sobre todo el escritorio de Raspberry Pi OS.
+
+## Pantalla de arranque en la Pi
+
+`bin/piker-pantalla` abre Chromium en pantalla completa y lo cierra cuando la pantalla de arranque termina (si algo falla, lo cierra igualmente a los 40 s para no tapar el escritorio). El instalador lo deja en el autoarranque del escritorio.

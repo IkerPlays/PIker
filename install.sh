@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Instala PIker en Raspberry Pi OS (Bookworm, con escritorio). Ejecutar desde la carpeta del repositorio:
+#   sudo ./install.sh            instala o actualiza
+#   sudo ./install.sh --quitar   desinstala (no borra /etc/piker ni /var/lib/piker)
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Ejecuta con sudo: sudo ./install.sh" >&2; exit 1; }
+DESTINO=/opt/piker
+SERVICIOS=(piker piker-oled piker-sensor)
+USUARIO="${SUDO_USER:-}"
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+
+if [ "${1:-}" = "--quitar" ]; then
+  for s in "${SERVICIOS[@]}"; do systemctl disable --now "$s.service" 2>/dev/null || true; rm -f "/etc/systemd/system/$s.service"; done
+  systemctl daemon-reload
+  rm -f /etc/xdg/autostart/piker-pantalla.desktop /usr/share/applications/piker-panel.desktop
+  rm -rf "$DESTINO"
+  echo "PIker desinstalado. Se conservan /etc/piker y /var/lib/piker (tu configuracion y tus datos)."
+  exit 0
+fi
+
+echo "==> Paquetes"
+apt-get update -qq
+apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl curl git
+command -v chromium-browser >/dev/null || command -v chromium >/dev/null || apt-get install -y chromium-browser || apt-get install -y chromium
+
+echo "==> Archivos en $DESTINO"
+mkdir -p "$DESTINO"
+cp -r "$AQUI/piker" "$AQUI/web" "$AQUI/bin" "$DESTINO/"
+[ -d "$AQUI/.git" ] && cp -r "$AQUI/.git" "$DESTINO/" || true      # para poder actualizar desde el panel
+chmod +x "$DESTINO"/bin/*
+
+echo "==> Configuracion"
+mkdir -p /etc/piker
+[ -f /etc/piker/piker.conf ] || cp "$AQUI/config/piker.conf.example" /etc/piker/piker.conf
+
+echo "==> I2C (pantalla pequeña y sensor)"
+if command -v raspi-config >/dev/null; then raspi-config nonint do_i2c 0 || echo "No pude activar I2C: hazlo con sudo raspi-config"; fi
+[ -n "$USUARIO" ] && usermod -aG i2c,video,audio "$USUARIO" || true
+
+echo "==> Servicios"
+for s in "${SERVICIOS[@]}"; do cp "$AQUI/systemd/$s.service" /etc/systemd/system/; done
+systemctl daemon-reload
+for s in "${SERVICIOS[@]}"; do systemctl enable --now "$s.service" || echo "Aviso: $s no arranco (mira: journalctl -u $s)"; done
+
+echo "==> Escritorio"
+install -Dm644 "$AQUI/config/piker-pantalla.desktop" /etc/xdg/autostart/piker-pantalla.desktop
+install -Dm644 "$AQUI/config/piker-panel.desktop" /usr/share/applications/piker-panel.desktop
+
+echo
+echo "Listo. Reinicia la Pi para ver la pantalla de arranque:  sudo reboot"
+echo "El panel esta en el menu de aplicaciones (PIker) o en http://127.0.0.1:8080/panel"
+echo "Si hace falta, revisa /etc/piker/piker.conf (chip de la pantalla pequeña, direccion del sensor...)."

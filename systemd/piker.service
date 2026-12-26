@@ -13,6 +13,8 @@ Restart=on-failure
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
+# El boton «Actualizar» del panel hace git pull en /opt/piker
+ReadWritePaths=/opt/piker
 PrivateTmp=true
 
 [Install]

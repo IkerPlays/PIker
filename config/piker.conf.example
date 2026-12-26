@@ -42,10 +42,31 @@ alert_temp_min = 0
 alert_hum_max = 0
 
 [sd]
-# Dónde se copian las fotos al importar una tarjeta. Vacío = ~/Imágenes/PIker
+# Dónde se copian las fotos al importar una tarjeta. Vacío = /var/lib/piker/fotos (el salvapantallas las usa)
 photos_dest =
 
 [backup]
 # Dónde se guardan las copias de seguridad. Vacío = /var/lib/piker/copias
 dir =
 keep = 5
+
+[saver]
+enabled = true
+after_minutes = 5
+# Carpeta de fotos del salvapantallas. Vacío = la misma donde se importan las tarjetas.
+photos_dir =
+
+[display]
+# auto = por horario | on = siempre | off = nunca
+night_mode = auto
+night_from = 21
+night_to = 7
+# Brillo de la pantalla en modo noche (10-100)
+night_level = 40
+
+[gestures]
+enabled = true
+
+[dev]
+# Modo Dev: registros, servicios y comandos de diagnóstico en el panel. Solo actívalo mientras lo necesites.
+enabled = false

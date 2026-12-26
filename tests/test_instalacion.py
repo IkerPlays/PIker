@@ -1,0 +1,56 @@
+import configparser
+import os
+import shutil
+import subprocess
+import unittest
+
+from piker import config
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class Instalacion(unittest.TestCase):
+    def test_config_de_ejemplo_es_valida_y_conocida(self):
+        cp = configparser.ConfigParser(interpolation=None, strict=True)        # strict: sin secciones ni claves repetidas
+        cp.read(os.path.join(RAIZ, "config", "piker.conf.example"), encoding="utf-8")
+        conocidas = {k for k in config.DEFAULTS}
+        for sec in cp.sections():
+            for clave in cp[sec]:
+                self.assertIn((sec, clave), conocidas, "%s.%s del ejemplo no existe en config.DEFAULTS" % (sec, clave))
+
+    def test_dev_desactivado_en_el_ejemplo(self):
+        cp = config.load(os.path.join(RAIZ, "config", "piker.conf.example"))
+        self.assertFalse(config.get_bool(cp, "dev", "enabled"))
+
+    def test_unidades_systemd(self):
+        for u in ("piker", "piker-oled", "piker-sensor"):
+            cp = configparser.ConfigParser(interpolation=None, strict=False)
+            cp.optionxform = str
+            cp.read(os.path.join(RAIZ, "systemd", u + ".service"), encoding="utf-8")
+            self.assertIn("-m piker.", cp["Service"]["ExecStart"])
+            self.assertIn("StateDirectory", cp["Service"])
+            self.assertIn("PIKER_STATE=/var/lib/piker/estado.json", cp["Service"]["Environment"])
+
+    def test_scripts_con_sintaxis_valida(self):
+        if not shutil.which("bash"):
+            self.skipTest("sin bash")
+        for f in ("install.sh", "bin/piker-pantalla", "bin/piker-panel"):
+            r = subprocess.run(["bash", "-n", os.path.join(RAIZ, f)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, "%s: %s" % (f, r.stderr))
+            self.assertTrue(os.access(os.path.join(RAIZ, f), os.X_OK), f + " no es ejecutable")
+
+    def test_instalador_copia_todo_lo_necesario(self):
+        txt = open(os.path.join(RAIZ, "install.sh"), encoding="utf-8").read()
+        for s in ("SERVICIOS=(piker piker-oled piker-sensor)", "python3-smbus", "python3-pil", "udisks2", "piker-panel.desktop", "do_i2c"):
+            self.assertIn(s, txt)
+
+    def test_todos_los_modulos_de_rutas_se_cargan(self):
+        from piker import server
+        server.cargar_modulos()
+        rutas = {k[1] for k in server.ROUTES}
+        for r in ("/api/estado", "/api/oled/estado", "/api/sensor", "/api/sd", "/api/audio", "/api/pantalla", "/api/dev", "/api/sistema/copia"):
+            self.assertIn(r, rutas)
+
+
+if __name__ == "__main__":
+    unittest.main()

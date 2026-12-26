@@ -99,3 +99,4 @@ body.con-saver .app { visibility: hidden; }
 .segmentos button[aria-pressed="true"] { background: var(--acento); color: #0b1020; font-weight: 600; }
 .ajuste { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
 .ajuste .tit { font-weight: 600; } .ajuste .ayuda { color: var(--suave); font-size: 14px; }
+.consola { margin: 8px 0; padding: 12px; max-height: 320px; overflow: auto; border-radius: 14px; background: #060914; border: 1px solid var(--borde); color: #cfe3ff; font: 13px/1.45 "DejaVu Sans Mono", monospace; white-space: pre-wrap; word-break: break-all; user-select: text; }

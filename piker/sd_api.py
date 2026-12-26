@@ -7,7 +7,7 @@ from .server import ApiError, route
 
 def _destino(cp):
     d = config.get(cp, "sd", "photos_dest")
-    return d or os.path.join(os.path.expanduser("~"), "Imágenes", "PIker")
+    return d or config.state_file("fotos")
 
 
 @route("GET", "/api/sd")

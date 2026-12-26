@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Abre el panel de PIker en una ventana de Chromium (modo aplicacion, sin barra de direcciones).
+PUERTO="${PIKER_PORT:-8080}"
+NAV="$(command -v chromium-browser || command -v chromium || true)"
+[ -n "$NAV" ] || { echo "No encuentro Chromium (sudo apt install chromium-browser)" >&2; exit 1; }
+# Solo una ventana del panel a la vez: si ya esta abierta, no abre otra.
+pgrep -f "app=http://127.0.0.1:${PUERTO}/panel" >/dev/null && exit 0
+exec "$NAV" --app="http://127.0.0.1:${PUERTO}/panel" --user-data-dir="${HOME}/.config/piker-panel" \
+  --noerrdialogs --no-first-run --overscroll-history-navigation=0 --disable-pinch --touch-events=enabled
