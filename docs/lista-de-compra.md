@@ -13,7 +13,8 @@ Estado de cada pieza. «Sin verificar» significa que no he podido leer la ficha
 
 ## Pendiente de elegir
 
-- **Almacenamiento por USB** (cambio de planes: la M.2 HAT+ y el SSD oficial no llegan a su casa). Opciones: SSD portátil USB 3 ya hecho, o caja USB para NVMe con chip RTL9210, ASM2362 o JMS583 más un SSD M.2 (ahora valen los 2280).
+- Una microSD buena de marca (A2, 64 GB o más). Para la Pi sola; sin SSD por ahora.
+- Fuente oficial de 27 W para la Pi 5.
 
 - Fuente oficial de 27 W para la Pi 5 (necesaria con SSD).
 
@@ -33,4 +34,5 @@ Faltan los modelos exactos de táctil, pantallita, hub y cámara.
 
 ## Decisiones
 
+- Sin SSD por ahora: PIker arranca y guarda todo en la microSD. Si más adelante se añade, será por USB 3 (la M.2 HAT+ no llega al domicilio del usuario).
 - No habrá modo Reposo/espera: solo apagado normal.
