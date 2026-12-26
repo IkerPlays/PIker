@@ -1,11 +1,11 @@
 "use strict";
-// Pantalla de arranque de PIker: logo + barra -> burbujas -> «Bienvenido...» -> «Buenos días/tardes/noches...»
+// Pantalla de arranque de PIker: logo + barra -> burbujas -> «Bienvenido...» -> «Buenos días/tardes/noches...» -> escritorio
 (function () {
   var q = new URLSearchParams(location.search);
   var rapido = q.get("rapido") === "1";                       // para pruebas: tiempos cortos
   var T = rapido
-    ? { barra: 600, pausa: 300, bienvenida: 800, cambio: 400, entre: 100 }
-    : { barra: 3400, pausa: 700, bienvenida: 3200, cambio: 1100, entre: 300 };
+    ? { barra: 600, pausa: 300, bienvenida: 800, cambio: 400, entre: 100, final: 700, fundido: 300 }
+    : { barra: 3400, pausa: 700, bienvenida: 3200, cambio: 1100, entre: 300, final: 2600, fundido: 1000 };
   var texto = document.getElementById("texto");
   var relleno = document.getElementById("relleno");
   var barra = relleno.parentNode;
@@ -53,7 +53,14 @@
     }).then(function () {
       mostrar(s.linea2);
       document.body.dataset.fase = "fin";
+      return espera(T.final);
+    }).then(function () {
+      document.body.dataset.fase = "salida";                 // se funde a negro...
+      return espera(T.fundido);
+    }).then(function () {
       document.dispatchEvent(new CustomEvent("piker:listo", { detail: s }));
+      if (q.get("sin_salir") === "1") return;                // pruebas: no avisar
+      return fetch("/api/listo", { method: "POST", cache: "no-store" }).catch(function () {});   // ...y avisa: el lanzador cierra la pantalla y queda el escritorio
     });
   });
 })();

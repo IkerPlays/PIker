@@ -24,6 +24,9 @@ def archivo_web(ruta, base=WEB):
     return p
 
 
+ESTADO = {"listo": False}          # en memoria: vale solo para este arranque del servidor
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "PIker"
     sys_version = ""
@@ -40,6 +43,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = self.path.split("?")[0]
+        if ruta == "/api/estado":
+            return self._enviar(200, json.dumps(ESTADO).encode("utf-8"), "application/json; charset=utf-8")
         if ruta == "/api/saludo":
             cuerpo = json.dumps(welcome.saludo(), ensure_ascii=False).encode("utf-8")
             return self._enviar(200, cuerpo, "application/json; charset=utf-8")
@@ -51,6 +56,12 @@ class Handler(BaseHTTPRequestHandler):
             tipo += "; charset=utf-8" if tipo.startswith("text/") else ""
         with open(p, "rb") as f:
             self._enviar(200, f.read(), tipo)
+
+    def do_POST(self):
+        if self.path.split("?")[0] != "/api/listo":
+            return self._enviar(404, b"No encontrado", "text/plain; charset=utf-8")
+        ESTADO["listo"] = True                                  # la pantalla de arranque ha terminado: el lanzador cerrara Chromium
+        self._enviar(200, b"{\"listo\": true}", "application/json; charset=utf-8")
 
     def log_message(self, *a):
         pass

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=PIker pantalla de arranque
+Exec=/opt/piker/bin/piker-pantalla
+X-GNOME-Autostart-enabled=true

@@ -1,13 +1,25 @@
 #!/usr/bin/env bash
-# Abre la pantalla de arranque de PIker en pantalla completa (Chromium en modo kiosco).
+# Muestra la pantalla de arranque de PIker en pantalla completa y, cuando termina,
+# cierra Chromium para que quede el escritorio normal de Raspberry Pi OS.
 set -u
 PUERTO="${PIKER_PORT:-8080}"
-URL="http://127.0.0.1:${PUERTO}/"
-for i in $(seq 1 60); do                                   # espera hasta 30 s a que el servidor responda
-  if curl -fs -o /dev/null "$URL"; then break; fi
+BASE="http://127.0.0.1:${PUERTO}"
+MAX="${PIKER_MAX_SEGUNDOS:-40}"                              # seguridad: si la pagina falla, no se queda tapando el escritorio
+for i in $(seq 1 60); do                                     # espera hasta 30 s a que el servidor responda
+  curl -fs -o /dev/null "$BASE/api/estado" && break
   sleep 0.5
 done
 NAV="$(command -v chromium-browser || command -v chromium || true)"
 [ -n "$NAV" ] || { echo "No encuentro Chromium (sudo apt install chromium-browser)" >&2; exit 1; }
-exec "$NAV" --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
-  --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 "$URL"
+PERFIL="$(mktemp -d)"
+"$NAV" --kiosk --user-data-dir="$PERFIL" --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
+  --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 "$BASE/" &
+PID=$!
+cerrar() { kill "$PID" 2>/dev/null; sleep 0.5; kill -9 "$PID" 2>/dev/null; rm -rf "$PERFIL"; }
+trap cerrar EXIT
+for i in $(seq 1 $((MAX * 4))); do
+  kill -0 "$PID" 2>/dev/null || exit 0                       # la cerraron a mano
+  if curl -fs "$BASE/api/estado" | grep -q '"listo": true'; then break; fi
+  sleep 0.25
+done
+exit 0                                                       # el trap cierra Chromium: aparece el escritorio

@@ -65,8 +65,29 @@ class Http(unittest.TestCase):
         self.assertIn(b"boot.js", r.read())
 
     def test_activos(self):
-        self.assertIn("image/svg+xml", self.get("/assets/logo.svg").headers["Content-Type"])
+        self.assertIn("image/png", self.get("/assets/logo.png").headers["Content-Type"])
         self.assertIn("css", self.get("/boot.css").headers["Content-Type"])
+
+    def post(self, ruta):
+        req = urllib.request.Request(self.base + ruta, data=b"", method="POST")
+        return urllib.request.urlopen(req, timeout=5)
+
+    def test_listo_solo_despues_de_avisar(self):
+        server.ESTADO["listo"] = False
+        self.assertFalse(json.load(self.get("/api/estado"))["listo"])
+        self.assertTrue(json.load(self.post("/api/listo"))["listo"])
+        self.assertTrue(json.load(self.get("/api/estado"))["listo"])
+        server.ESTADO["listo"] = False
+
+    def test_post_a_otra_ruta_da_404(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.post("/api/saludo")
+        self.assertEqual(cm.exception.code, 404)
+
+    def test_el_logo_esta(self):
+        r = self.get("/assets/logo.png")
+        self.assertEqual(r.headers["Content-Type"], "image/png")
+        self.assertTrue(r.read().startswith(b"\x89PNG"))
 
     def test_404(self):
         with self.assertRaises(urllib.error.HTTPError) as cm:
