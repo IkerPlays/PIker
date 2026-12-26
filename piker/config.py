@@ -32,6 +32,9 @@ DEFAULTS = {
     ("sensor", "address"): "0x76",
     ("sensor", "bus"): "1",
     ("sensor", "interval_s"): "60",
+    ("sensor", "alert_temp_max"): "0",         # 0 = sin alerta
+    ("sensor", "alert_temp_min"): "0",
+    ("sensor", "alert_hum_max"): "0",
     ("sensor", "temp_offset"): "0",             # correccion en grados si el sensor mide caliente
     ("sd", "photos_dest"): "",
     ("backup", "dir"): "",

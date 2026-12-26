@@ -99,3 +99,25 @@ class Http(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArranqueComoModulo(unittest.TestCase):
+    """Regresion: con `python -m piker.server` las rutas de los modulos se registraban en otra copia y daban 404."""
+
+    def test_rutas_disponibles(self):
+        import subprocess, sys, time, urllib.request, os
+        env = dict(os.environ, PIKER_PORT="8790", PIKER_STATE="/tmp/piker-test-estado.json")
+        p = subprocess.Popen([sys.executable, "-m", "piker.server"], env=env, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(50):
+                try:
+                    r = urllib.request.urlopen("http://127.0.0.1:8790/api/sensor", timeout=1)
+                    self.assertEqual(r.status, 200)
+                    return
+                except OSError:
+                    time.sleep(0.1)
+            self.fail("el servidor no respondio")
+        finally:
+            p.terminate()
+            p.wait(5)

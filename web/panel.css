@@ -51,3 +51,11 @@ h2 { font-size: 15px; font-weight: 600; color: var(--suave); margin: 18px 0 8px;
 .sprite { position: absolute; }
 .campo { min-height: 48px; min-width: 240px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--borde); background: rgba(255,255,255,.08); color: var(--texto); font: inherit; user-select: text; }
 .campo:focus { outline: 2px solid var(--acento); }
+.val.peq { font-size: 18px; }
+.deslizador { flex: 1; min-width: 160px; height: 36px; accent-color: var(--acento); }
+.grafica { padding: 10px; }
+.svg-grafica { width: 100%; height: auto; display: block; }
+.svg-grafica .linea { fill: none; stroke: var(--acento); stroke-width: 2.5; stroke-linejoin: round; }
+.svg-grafica .area { fill: rgba(142,162,255,.15); }
+.svg-grafica .rejilla-g { stroke: var(--borde); stroke-width: 1; }
+.svg-grafica .eje { fill: var(--suave); font-size: 12px; }

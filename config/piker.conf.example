@@ -26,3 +26,26 @@ rotate_s = 6
 # Se apaga entre estas horas (0-23) para alargar su vida. -1 = nunca.
 off_from = -1
 off_to = -1
+
+[sensor]
+# Sensor BME280 (temperatura, humedad, presión) por I2C. La dirección es 0x76 o 0x77.
+enabled = true
+address = 0x76
+bus = 1
+# Cada cuántos segundos mide (5 a 3600)
+interval_s = 60
+# Si mide más caliente que el aire real (por estar cerca de la Pi), resta grados aquí. Ejemplo: -2
+temp_offset = 0
+# Alertas en la pantalla pequeña (0 = sin alerta)
+alert_temp_max = 0
+alert_temp_min = 0
+alert_hum_max = 0
+
+[sd]
+# Dónde se copian las fotos al importar una tarjeta. Vacío = ~/Imágenes/PIker
+photos_dest =
+
+[backup]
+# Dónde se guardan las copias de seguridad. Vacío = /var/lib/piker/copias
+dir =
+keep = 5

@@ -95,3 +95,40 @@ class Api(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApiModulos(Api):
+    def test_sensor_sin_datos(self):
+        c, d = self.pedir("/api/sensor")
+        self.assertEqual(c, 200)
+        self.assertIsNone(d["medida"])
+
+    def test_sensor_con_datos_y_historial(self):
+        from piker import config
+        from piker.sensor import history
+        config.write_json(config.state_file("sensor.json"), {"temp_c": 21.5, "hum_pct": 40, "pres_hpa": 1012, "ts": time.time()})
+        for i in range(3):
+            history.add(config.state_file("sensor-historial.jsonl"), {"temp_c": 20 + i}, now=time.time() - 60 * i)
+        self.assertEqual(self.pedir("/api/sensor")[1]["medida"]["temp_c"], 21.5)
+        c, d = self.pedir("/api/sensor/historial?rango=1h")
+        self.assertEqual(len(d["puntos"]), 3)
+        self.assertEqual(self.pedir("/api/sensor/historial?rango=1y")[0], 400)
+
+    def test_oled_aviso_validacion(self):
+        self.assertEqual(self.post("/api/oled/aviso", {})[0], 400)
+        self.assertEqual(self.post("/api/oled/aviso", {"texto": "x", "segundos": 999})[0], 400)
+        self.assertEqual(self.post("/api/oled/aviso", {"texto": "x", "segundos": "a"})[0], 400)
+        self.assertEqual(self.post("/api/oled/aviso", {"texto": "Hola\x00\n", "segundos": 5})[0], 200)
+
+    def test_sd_rechaza_dispositivos_raros(self):
+        for ruta in ("montar", "importar", "expulsar"):
+            self.assertEqual(self.post("/api/sd/" + ruta, {"dev": "/etc/passwd"})[0], 400, ruta)
+            self.assertEqual(self.post("/api/sd/" + ruta, {})[0], 400, ruta)
+
+    def test_audio_validacion(self):
+        self.assertEqual(self.post("/api/audio/volumen", {"tipo": "raro", "nombre": "x", "pct": 5})[0], 400)
+        self.assertEqual(self.post("/api/audio/predeterminado", {"tipo": "salida", "nombre": "x"})[0], 400)
+        self.assertIn(self.pedir("/api/audio")[0], (200,))
+
+
+import time  # noqa: E402

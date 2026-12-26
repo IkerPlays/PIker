@@ -223,4 +223,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Con «python -m piker.server» este archivo se carga como __main__ y los modulos de rutas importarian OTRA copia
+    # (con otra tabla ROUTES). Por eso se arranca siempre la copia importada con su nombre real.
+    from piker.server import main as _main
+    sys.exit(_main())
