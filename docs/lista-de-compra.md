@@ -10,10 +10,11 @@ Estado de cada pieza. «Sin verificar» significa que no he podido leer la ficha
 | Lector SD/microSD | DSRKE, https://www.amazon.es/dp/B0FSZVJFNZ | sin ver | Elegido por el usuario. Sin verificar |
 | Adaptador de audio con jack | MOGOOD, https://www.amazon.es/dp/B0H8YR1KZC | sin ver | Elegido por el usuario. Sin verificar: comprobar entrada de micro (TRRS) y USB-A/USB-C |
 
+| SSD NVMe 2230 | SSD oficial Raspberry Pi 256 GB (SC1439), https://www.amazon.es/dp/B0DKNZVZ1B | sin ver | Elegido por el usuario. Ficha de Amazon no leída (503): precio y stock sin verificar |
+| M.2 HAT+ | Opción A: kit oficial HAT+ y SSD 256 GB (SC1675), https://www.amazon.es/dp/B0DKNZJNVR | sin ver | Si se compra el kit no hace falta el SSD suelto |
+
 ## Pendiente de elegir
 
-- **SSD NVMe M.2 2230** (o 2242) para la M.2 HAT+ oficial. Opción segura: SSD oficial de Raspberry Pi, 256 GB.
-- **M.2 HAT+** (placa), si no se compra el kit oficial HAT+ y SSD.
 - Fuente oficial de 27 W para la Pi 5 (necesaria con SSD).
 
 ## Descartado
