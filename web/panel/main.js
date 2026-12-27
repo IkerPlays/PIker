@@ -40,6 +40,9 @@
     if (m && (m.modo === "system" || m.modo === "dev")) {
       rail.appendChild(PIKER.el("button", { type: "button", clase: "salir", "aria-label": "Salir al selector", onclick: salir }, [PIKER.icono("i-salir"), PIKER.el("span", { texto: "Salir" })]));
       if (m.modo === "dev" && !location.hash) mostrar("dev");
+      else if (m.modo === "system" && !location.hash) {           // primera vez: se abre la guia de primeros pasos
+        PIKER.api("GET", "/api/primeros/resumen").then(function (r) { if (!r.completado) mostrar("primeros"); }).catch(function () {});
+      }
       if (m.modo === "system") {                                 // en System Zone no hay pestaña Dev
         PIKER.tabs = PIKER.tabs.filter(function (x) { return x.id !== "dev"; });
         var bd = rail.querySelector('button[data-id="dev"]'); if (bd) bd.remove();

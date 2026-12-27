@@ -145,3 +145,4 @@ body.saliendo { background: #000; }
 .miniatura span { font-size: 12px; color: var(--suave); }
 .marca { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--borde); border-radius: 10px; font-size: 13px; cursor: pointer; }
 .marca input { width: 18px; height: 18px; }
+.diag.hecho { opacity: .7; }

@@ -103,6 +103,11 @@
     api("/api/perfiles/activar", { id: listaPerfiles[(i + 1) % listaPerfiles.length].id }).then(function () { return api("/api/perfiles"); }).then(pintarPerfil).catch(function () {});
   });
 
+  // ---- Primera vez: se ofrece la guia de primeros pasos ----
+  api("/api/primeros/resumen").then(function (r) {
+    if (r && r.completado === false && !q.get("aviso")) { pista.textContent = "Primera vez: entra en System Zone y sigue los Primeros pasos."; }
+  }).catch(function () {});
+
   // ---- Aviso de modo seguro ----
   var AVISOS = { arranque: "La bienvenida tardó demasiado: entraste en modo seguro. Elige a dónde ir.", choque: "La pantalla se cerró sola varias veces: entraste en modo seguro." };
   if (AVISOS[q.get("aviso")]) { pista.textContent = AVISOS[q.get("aviso")]; pista.classList.add("aviso"); }
