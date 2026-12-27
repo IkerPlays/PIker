@@ -20,7 +20,7 @@ fi
 
 echo "==> Paquetes"
 apt-get update -qq
-apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl curl git
+apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl network-manager bluez curl git
 command -v chromium-browser >/dev/null || command -v chromium >/dev/null || apt-get install -y chromium-browser || apt-get install -y chromium
 
 echo "==> Archivos en $DESTINO"

@@ -100,3 +100,8 @@ body.con-saver .app { visibility: hidden; }
 .ajuste { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
 .ajuste .tit { font-weight: 600; } .ajuste .ayuda { color: var(--suave); font-size: 14px; }
 .consola { margin: 8px 0; padding: 12px; max-height: 320px; overflow: auto; border-radius: 14px; background: #060914; border: 1px solid var(--borde); color: #cfe3ff; font: 13px/1.45 "DejaVu Sans Mono", monospace; white-space: pre-wrap; word-break: break-all; user-select: text; }
+.campo.corto { min-width: 90px; width: 100px; }
+.sonando { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; gap: 24px; text-align: center; background: radial-gradient(circle at 50% 40%, #3b2a7a, #0b1020); animation: son-pulso 1.2s ease-in-out infinite alternate; }
+.son-texto { font-size: clamp(32px, 8vmin, 72px); font-weight: 600; padding: 0 24px; }
+.sonando .fila { justify-content: center; }
+@keyframes son-pulso { from { filter: brightness(1); } to { filter: brightness(1.35); } }

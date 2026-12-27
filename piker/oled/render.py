@@ -201,7 +201,124 @@ def pagina_aviso(texto_aviso, size):
     return img
 
 
-PAGINAS = {"reloj": pagina_reloj, "sistema": pagina_sistema, "red": pagina_red, "ambiente": pagina_ambiente}
+def _barras_senal(d, x, y, pct):
+    """Icono de cobertura: 4 barras que suben."""
+    n = 0 if pct is None else (4 if pct >= 75 else 3 if pct >= 50 else 2 if pct >= 25 else 1)
+    for i in range(4):
+        h = 4 + i * 4
+        caja = [x + i * 7, y + 16 - h, x + i * 7 + 4, y + 15]
+        if i < n:
+            d.rectangle(caja, fill=1)
+        else:
+            d.rectangle(caja, outline=1)
+
+
+def pagina_wifi(data, now, size):
+    W_, H = size
+    img = Image.new("1", size, 0)
+    d = ImageDraw.Draw(img)
+    w = data.get("wifi")
+    f, fs = fuente(12), fuente(10)
+    if not w:
+        texto(d, W_ // 2, H // 2 - 7, "Sin Wi-Fi", f, centro=True)
+        return img
+    _barras_senal(d, 2, 2, w.get("senal"))
+    texto(d, W_ - 2, 4, "%d%%" % w.get("senal", 0), f, derecha=True)
+    ssid = w.get("ssid", "")
+    while len(ssid) > 1 and _ancho(d, ssid, f) > W_ - 4:
+        ssid = ssid[:-1]
+    texto(d, 2, 24 if H >= 64 else 18, ssid, f)
+    if H >= 64:
+        texto(d, 2, 42, data.get("ip") or "sin IP", fs)
+    return img
+
+
+def _serie(d, serie, caja):
+    x0, y0, x1, y1 = caja
+    lo, hi = min(serie), max(serie)
+    if hi - lo < 1:
+        lo, hi = lo - 0.5, hi + 0.5
+    n = len(serie)
+    pts = [(x0 + (x1 - x0) * i / max(1, n - 1), y1 - (y1 - y0) * (v - lo) / (hi - lo)) for i, v in enumerate(serie)]
+    d.line(pts, fill=1, width=1)
+    d.line([(x0, y0), (x0, y1), (x1, y1)], fill=1)
+    return lo, hi
+
+
+def pagina_grafica(data, now, size):
+    W_, H = size
+    img = Image.new("1", size, 0)
+    d = ImageDraw.Draw(img)
+    serie = [v for v in (data.get("serie") or []) if v is not None]
+    fs = fuente(10)
+    if len(serie) < 2:
+        texto(d, W_ // 2, H // 2 - 6, "Sin historial", fuente(12), centro=True)
+        return img
+    top = 12 if H >= 64 else 0
+    if H >= 64:
+        texto(d, 0, 0, "Temp 24 h", fs)
+    lo, hi = _serie(d, serie, [22, top + 2, W_ - 2, H - 4])
+    texto(d, 20, top - 1 if H >= 64 else 0, "%.0f" % hi, fs, derecha=True)
+    texto(d, 20, H - 13, "%.0f" % lo, fs, derecha=True)
+    return img
+
+
+def fmt_faltan(s):
+    s = max(0, int(s))
+    if s >= 3600:
+        return "%d:%02d h" % (s // 3600, s % 3600 // 60)
+    return "%d:%02d" % (s // 60, s % 60)
+
+
+def pagina_alarmas(data, now, size):
+    W_, H = size
+    img = Image.new("1", size, 0)
+    d = ImageDraw.Draw(img)
+    p = data.get("proxima")
+    fs = fuente(10)
+    if not p:
+        texto(d, W_ // 2, H // 2 - 7, "Sin alarmas", fuente(12), centro=True)
+        return img
+    f = fuente(26 if H >= 64 else 18)
+    texto(d, W_ // 2, 2 if H >= 64 else 0, fmt_faltan(p["faltan_s"]), f, centro=True)
+    t = str(p.get("texto", ""))
+    while len(t) > 1 and _ancho(d, t, fs) > W_ - 4:
+        t = t[:-1]
+    texto(d, W_ // 2, H - 14, t, fs, centro=True)
+    return img
+
+
+def pagina_salud(data, now, size):
+    W_, H = size
+    img = Image.new("1", size, 0)
+    d = ImageDraw.Draw(img)
+    s = data.get("salud") or {}
+    alertas = s.get("alertas") or []
+    f, fs = fuente(12), fuente(10)
+    if not alertas:
+        texto(d, W_ // 2, H // 2 - 7, "Todo bien", f, centro=True)
+        return img
+    if H >= 64:
+        texto(d, 2, 0, "ATENCION" if s.get("nivel") == "critico" else "Aviso", f)
+    y = 15 if H >= 64 else 2
+    for a in alertas[: (3 if H >= 64 else 1)]:
+        for l in partir(a["texto"], d, fs, W_ - 4)[:2]:
+            texto(d, 2, y, l, fs)
+            y += 11
+    return img
+
+
+def aviso_parpadeante(texto_aviso, size, segundo):
+    """Alarma sonando: la pantalla alterna entre blanco y negro cada segundo para que se note desde lejos."""
+    img = pagina_aviso(texto_aviso, size)
+    if segundo % 2:
+        from PIL import ImageOps
+        img = ImageOps.invert(img.convert("L")).convert("1")
+    return img
+
+
+PAGINAS = {"reloj": pagina_reloj, "sistema": pagina_sistema, "red": pagina_red, "ambiente": pagina_ambiente,
+           "wifi": pagina_wifi, "grafica": pagina_grafica, "alarmas": pagina_alarmas, "salud": pagina_salud}
 
 
 def render(nombre, data, now, size=(128, 64), desplazar=(0, 0)):

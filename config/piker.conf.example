@@ -23,6 +23,8 @@ rotate = false
 contrast = 120
 # Segundos que se muestra cada página (hora, sistema, red, ambiente)
 rotate_s = 6
+# Páginas y orden: reloj, sistema, red, wifi, ambiente, grafica, alarmas, salud
+pages = reloj,sistema,red,wifi,ambiente,grafica,alarmas,salud
 # Se apaga entre estas horas (0-23) para alargar su vida. -1 = nunca.
 off_from = -1
 off_to = -1
@@ -49,6 +51,8 @@ photos_dest =
 # Dónde se guardan las copias de seguridad. Vacío = /var/lib/piker/copias
 dir =
 keep = 5
+# Copia automática cada 24 h
+auto = true
 
 [saver]
 enabled = true
@@ -70,3 +74,15 @@ enabled = true
 [dev]
 # Modo Dev: registros, servicios y comandos de diagnóstico en el panel. Solo actívalo mientras lo necesites.
 enabled = false
+
+[health]
+# Avisos de salud (temperatura en °C y porcentajes de uso)
+enabled = true
+temp_warn = 70
+temp_crit = 80
+disk_warn = 90
+mem_warn = 92
+
+[bluetooth]
+# Reconectar el último dispositivo al arrancar
+reconnect = true

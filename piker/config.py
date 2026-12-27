@@ -21,6 +21,7 @@ DEFAULTS = {
     ("oled", "enabled"): "true",
     ("oled", "height"): "64",                   # 64 o 32
     ("oled", "rotate_s"): "6",
+    ("oled", "pages"): "reloj,sistema,red,wifi,ambiente,grafica,alarmas,salud",
     ("oled", "chip"): "ssd1306",                # ssd1306 | sh1106
     ("oled", "address"): "0x3C",
     ("oled", "bus"): "1",
@@ -42,6 +43,13 @@ DEFAULTS = {
     ("gestures", "enabled"): "true",
     ("gestures", "edge_px"): "40",
     ("dev", "enabled"): "false",
+    ("health", "enabled"): "true",
+    ("health", "temp_warn"): "70",
+    ("health", "temp_crit"): "80",
+    ("health", "disk_warn"): "90",
+    ("health", "mem_warn"): "92",
+    ("backup", "auto"): "true",
+    ("bluetooth", "reconnect"): "true",
 }
 
 

@@ -29,6 +29,7 @@
     mostrar(PIKER.tabs[(i + d + n) % n].id);
   }
   PIKER_PANTALLA.iniciar();
+  PIKER_SONANDO.iniciar();
   PIKER_TECLADO.iniciar();
   PIKER_GESTOS.iniciar({
     activo: function () { return PIKER_PANTALLA.ajustes().gestos !== false && !PIKER_PANTALLA.activo() && !document.body.classList.contains("con-teclado"); },

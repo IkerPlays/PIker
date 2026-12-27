@@ -131,7 +131,7 @@ def r_copia(req):
 
 def cargar_modulos():
     """Modulos opcionales: cada uno registra sus rutas al importarse. Si uno falla, el resto sigue funcionando."""
-    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api"):
+    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api", "wifi_api", "bluetooth_api", "alarmas_api", "salud_api"):
         try:
             __import__("piker." + nombre)
         except ImportError as e:
@@ -222,6 +222,11 @@ class Handler(BaseHTTPRequestHandler):
 def main(argv=None):
     puerto = int(os.environ.get("PIKER_PORT", "8080"))
     cargar_modulos()
+    try:
+        from .tareas import Tareas
+        Tareas().iniciar()
+    except Exception as e:
+        print("PIker: no se pudieron iniciar las tareas: %r" % e, file=sys.stderr, flush=True)
     srv = ThreadingHTTPServer(("127.0.0.1", puerto), Handler)
     print("PIker escuchando en http://127.0.0.1:%d" % puerto, file=sys.stderr, flush=True)
     try:

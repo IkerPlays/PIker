@@ -10,7 +10,8 @@ import signal
 import sys
 import time
 
-from .. import config, sysinfo
+from .. import alarmas, config, sysinfo, wifi
+from ..sensor import history
 from . import driver, render
 
 
@@ -37,19 +38,41 @@ class Servicio:
         self.now = now or datetime.datetime.now
         self.t0 = time.monotonic()
         self.apagada = False
+        self.cache = {}
+        self.leer_wifi = wifi.actual
+
+    def _cacheado(self, clave, seg, fn):
+        t, v = self.cache.get(clave, (0, None))
+        if time.monotonic() - t > seg or clave not in self.cache:
+            try:
+                v = fn()
+            except Exception:                                     # un dato que falla solo quita su pagina
+                v = None
+            self.cache[clave] = (time.monotonic(), v)
+        return v
+
+    def _serie(self):
+        pts = history.read(config.state_file("sensor-historial.jsonl", self.env), time.time() - 86400, 100)
+        return [p["temp_c"] for p in pts]
 
     def datos(self):
         d = self.snapshot()
         s = config.read_json(config.state_file("sensor.json", self.env))
         if isinstance(s, dict) and time.time() - float(s.get("ts", 0) or 0) < 600:
             d["sensor"] = s
+        d["wifi"] = self._cacheado("wifi", 30, self.leer_wifi)
+        d["serie"] = self._cacheado("serie", 120, self._serie) if d.get("sensor") else None
+        d["proxima"] = alarmas.siguiente(self.env)
+        sa = config.read_json(config.state_file("salud.json", self.env))
+        d["salud"] = sa if isinstance(sa, dict) and time.time() - float(sa.get("ts", 0) or 0) < 180 else None
         return d
 
     def paginas(self, d):
-        p = ["reloj", "sistema", "red"]
-        if d.get("sensor"):
-            p.append("ambiente")
-        return p
+        """Las paginas elegidas en [oled] pages, saltando las que ahora no tienen nada que enseñar."""
+        quiere = [x.strip() for x in config.get(self.cp, "oled", "pages").split(",") if x.strip() in render.PAGINAS] or ["reloj"]
+        tiene = {"ambiente": bool(d.get("sensor")), "grafica": bool(d.get("serie")) and len(d.get("serie") or []) >= 2, "wifi": bool(d.get("wifi")),
+                 "alarmas": bool(d.get("proxima")), "salud": bool((d.get("salud") or {}).get("alertas"))}
+        return [p for p in quiere if tiene.get(p, True)] or ["reloj"]
 
     def aviso_activo(self):
         ruta = config.state_file("oled-aviso.json", self.env)
@@ -69,6 +92,9 @@ class Servicio:
         now = self.now()
         if fuera_de_horas(now.hour, *self.off):
             return "apagar", None
+        sonando = alarmas.estado(self.env).get("sonando")
+        if sonando:                                               # alarma sonando: manda sobre todo lo demas
+            return "imagen", render.aviso_parpadeante(str(sonando.get("texto", "Alarma"))[:60], self.size, int(time.time()))
         aviso = self.aviso_activo()
         if aviso:
             return "imagen", render.pagina_aviso(aviso, self.size)

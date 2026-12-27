@@ -19,6 +19,12 @@ PIKER.registrar({ id: "inicio", titulo: "Inicio", icono: "i-inicio", montar: fun
     t[id].b.style.width = (pct == null ? 0 : Math.max(0, Math.min(100, pct))) + "%";
     t[id].barra.classList.toggle("alta", !!alta);
   }
+  function salud() {
+    PIKER.api("GET", "/api/salud").then(function (d) {
+      avisos.textContent = "";
+      d.alertas.forEach(function (a) { avisos.appendChild(el("span", { clase: "etiqueta " + (a.nivel === "critico" ? "mal" : "aviso"), texto: a.texto })); });
+    }).catch(function () {});
+  }
   function hora() {
     var d = new Date();
     reloj.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
@@ -33,12 +39,9 @@ PIKER.registrar({ id: "inicio", titulo: "Inicio", icono: "i-inicio", montar: fun
       info.children[1].textContent = s.ip || "sin red";
       info.children[2].textContent = "Encendida " + PIKER.fmtTiempo(s.uptime_s) + " · " + s.host;
       avisos.textContent = "";
-      var th = s.throttled && s.throttled.now || [];
-      if (th.indexOf("undervolt") >= 0) avisos.appendChild(el("span", { clase: "etiqueta mal", texto: "Fuente floja: usa la de 27 W" }));
-      if (th.indexOf("throttled") >= 0 || th.indexOf("soft_temp") >= 0) avisos.appendChild(el("span", { clase: "etiqueta aviso", texto: "CPU limitada por calor o corriente" }));
     }).catch(function () {});
   }
-  hora(); leer();
-  var a = setInterval(hora, 1000), b = setInterval(leer, 2000);
-  return { parar: function () { clearInterval(a); clearInterval(b); } };
+  hora(); leer(); salud();
+  var a = setInterval(hora, 1000), b = setInterval(leer, 2000), c = setInterval(salud, 10000);
+  return { parar: function () { clearInterval(a); clearInterval(b); clearInterval(c); } };
 } });
