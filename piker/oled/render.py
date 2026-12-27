@@ -233,6 +233,29 @@ def pagina_wifi(data, now, size):
     return img
 
 
+def pagina_bluetooth(data, now, size):
+    """Dispositivos Bluetooth conectados (hasta 3)."""
+    W_, H = size
+    img = Image.new("1", size, 0)
+    d = ImageDraw.Draw(img)
+    f, fs = fuente(12), fuente(10)
+    bt = data.get("bluetooth")
+    if bt is None:
+        texto(d, W_ // 2, H // 2 - 7, "Sin Bluetooth", f, centro=True)
+        return img
+    texto(d, 2, 0, "Bluetooth", f)
+    y = 18 if H >= 64 else 14
+    if not bt:
+        texto(d, 2, y, "Nada conectado", fs)
+        return img
+    for nombre in bt[: (3 if H >= 64 else 1)]:
+        while len(nombre) > 1 and _ancho(d, nombre, fs) > W_ - 4:
+            nombre = nombre[:-1]
+        texto(d, 2, y, nombre, fs)
+        y += 13
+    return img
+
+
 def _serie(d, serie, caja):
     x0, y0, x1, y1 = caja
     lo, hi = min(serie), max(serie)
@@ -318,7 +341,7 @@ def aviso_parpadeante(texto_aviso, size, segundo):
 
 
 PAGINAS = {"reloj": pagina_reloj, "sistema": pagina_sistema, "red": pagina_red, "ambiente": pagina_ambiente,
-           "wifi": pagina_wifi, "grafica": pagina_grafica, "alarmas": pagina_alarmas, "salud": pagina_salud}
+           "wifi": pagina_wifi, "bluetooth": pagina_bluetooth, "grafica": pagina_grafica, "alarmas": pagina_alarmas, "salud": pagina_salud}
 
 
 def render(nombre, data, now, size=(128, 64), desplazar=(0, 0)):

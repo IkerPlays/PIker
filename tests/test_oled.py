@@ -233,3 +233,18 @@ class Bucle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PaginaBluetooth(unittest.TestCase):
+    def test_estados(self):
+        for h in (64, 32):
+            for bt in (None, [], ["Auriculares"], ["A" * 80, "B", "C", "D"]):
+                img = render.render("bluetooth", {"bluetooth": bt}, NOW, (128, h))
+                self.assertEqual(img.size, (128, h))
+                self.assertGreater(len(set(img.convert("L").getdata())), 1)
+
+    def test_solo_sale_si_hay_algo_conectado(self):
+        d = tempfile.mkdtemp(prefix="piker-test-")
+        s = service.Servicio(config.load(os.path.join(d, "c")), {"PIKER_STATE_DIR": d}, snapshot=lambda: {})
+        self.assertNotIn("bluetooth", s.paginas({"bluetooth": []}))
+        self.assertIn("bluetooth", s.paginas({"bluetooth": ["Altavoz"]}))

@@ -47,7 +47,7 @@ PIker es una capa de sistema y un panel sobre el escritorio normal de Raspberry 
 | --- | --- |
 | **Panel** (`/panel`) | Pestañas: Inicio, Sistema, Ambiente, Tarjeta SD, Audio, Pantalla, Mini pantalla y Dev. Se abre con el icono «PIker» del menú. |
 | **Sistema** | Temperatura, CPU, memoria, disco, IP y tiempo encendida; aviso si la fuente es floja; copias de seguridad; actualizar (`git pull --ff-only`); reiniciar y apagar con confirmación. |
-| **Mini pantalla** | OLED I2C (SSD1306 o SH1106, 128x64 o 128x32): páginas de hora, sistema, red, Wi-Fi (con barras de señal), ambiente, gráfica de temperatura de 24 h, próxima alarma o temporizador con cuenta atrás, y salud; más avisos. Eliges cuáles y en qué orden con `[oled] pages`; las que no tienen nada que enseñar se saltan. Se apaga a las horas que elijas. |
+| **Mini pantalla** | OLED I2C (SSD1306 o SH1106, 128x64 o 128x32): páginas de hora, sistema, red, Wi-Fi (con barras de señal), Bluetooth (dispositivos conectados), ambiente, gráfica de temperatura de 24 h, próxima alarma o temporizador con cuenta atrás, y salud; más avisos. Eliges cuáles y en qué orden con `[oled] pages`; las que no tienen nada que enseñar se saltan. Se apaga a las horas que elijas. |
 | **Ambiente** | Sensor BME280: temperatura, humedad y presión, historial con gráfica (1 h, 24 h, 7 d) y alertas en la mini pantalla. |
 | **Tarjeta SD** | Detecta tarjetas y memorias USB, importa fotos y vídeos sin sobrescribir nada, y las expulsa con seguridad. |
 | **Audio** | Adaptador USB con jack: elegir salida y entrada, volumen (máx. 100 %), silencio, prueba de altavoz y de micrófono. |
@@ -95,13 +95,13 @@ Seguridad: el servidor solo escucha en `127.0.0.1`, rechaza peticiones con otro 
 
     python3 -m piker.server          # http://127.0.0.1:8080
     PIKER_STATE=/tmp/estado.json PIKER_CONFIG=config/piker.conf.example python3 -m piker.server
-    python3 -m unittest discover tests      # 248 pruebas (algunas usan node si está instalado)
+    python3 -m unittest discover tests      # 250 pruebas (algunas usan node si está instalado)
 
 Con `?rapido=1` en la dirección, los tiempos se acortan (para pruebas).
 
 ## Qué está probado y qué no
 
-Probado con tests automáticos (248) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
+Probado con tests automáticos (250) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
 
 **Todavía no se ha probado en una Raspberry Pi real**, ni con la pantalla táctil, la OLED, el BME280, el lector de tarjetas o el adaptador de audio reales. Lo más probable que haya que ajustar al tenerlos: el chip y la dirección de la OLED, la dirección del sensor, el nombre de los dispositivos de audio y que `brightnessctl` funcione con tu pantalla (muchas pantallas HDMI no permiten cambiar el brillo por software; en ese caso el modo noche solo oscurece la imagen). El salvapantallas y el teclado funcionan dentro del panel de PIker, no sobre todo el escritorio de Raspberry Pi OS.
 

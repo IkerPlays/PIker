@@ -10,7 +10,7 @@ import signal
 import sys
 import time
 
-from .. import alarmas, config, sysinfo, wifi
+from .. import alarmas, bluetooth, config, sysinfo, wifi
 from ..sensor import history
 from . import driver, render
 
@@ -40,6 +40,7 @@ class Servicio:
         self.apagada = False
         self.cache = {}
         self.leer_wifi = wifi.actual
+        self.leer_bt = self._bt
 
     def _cacheado(self, clave, seg, fn):
         t, v = self.cache.get(clave, (0, None))
@@ -51,6 +52,10 @@ class Servicio:
             self.cache[clave] = (time.monotonic(), v)
         return v
 
+    def _bt(self):
+        r, _ = bluetooth.listar()
+        return None if r is None else [x["nombre"] for x in r if x["conectado"]]
+
     def _serie(self):
         pts = history.read(config.state_file("sensor-historial.jsonl", self.env), time.time() - 86400, 100)
         return [p["temp_c"] for p in pts]
@@ -61,6 +66,7 @@ class Servicio:
         if isinstance(s, dict) and time.time() - float(s.get("ts", 0) or 0) < 600:
             d["sensor"] = s
         d["wifi"] = self._cacheado("wifi", 30, self.leer_wifi)
+        d["bluetooth"] = self._cacheado("bt", 30, self.leer_bt)
         d["serie"] = self._cacheado("serie", 120, self._serie) if d.get("sensor") else None
         d["proxima"] = alarmas.siguiente(self.env)
         sa = config.read_json(config.state_file("salud.json", self.env))
@@ -70,7 +76,7 @@ class Servicio:
     def paginas(self, d):
         """Las paginas elegidas en [oled] pages, saltando las que ahora no tienen nada que enseñar."""
         quiere = [x.strip() for x in config.get(self.cp, "oled", "pages").split(",") if x.strip() in render.PAGINAS] or ["reloj"]
-        tiene = {"ambiente": bool(d.get("sensor")), "grafica": bool(d.get("serie")) and len(d.get("serie") or []) >= 2, "wifi": bool(d.get("wifi")),
+        tiene = {"ambiente": bool(d.get("sensor")), "grafica": bool(d.get("serie")) and len(d.get("serie") or []) >= 2, "wifi": bool(d.get("wifi")), "bluetooth": bool(d.get("bluetooth")),
                  "alarmas": bool(d.get("proxima")), "salud": bool((d.get("salud") or {}).get("alertas"))}
         return [p for p in quiere if tiene.get(p, True)] or ["reloj"]
 
