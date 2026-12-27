@@ -4,7 +4,7 @@ import io
 import threading
 import time
 
-from . import camara, config
+from . import camara, config, sucesos
 
 CADA_S = 4                      # una comparacion cada pocos segundos (la camara no necesita mas)
 ENFRIAMIENTO_S = 30             # tras un aviso no vuelve a avisar hasta pasado este tiempo
@@ -52,6 +52,7 @@ def registrar_evento(foto, pct, env=None, ahora=None):
     a["eventos"].append({"ts": round(ahora or time.time()), "foto": foto, "pct": round(pct, 1)})
     a["eventos"] = a["eventos"][-MAX_EVENTOS:]
     config.write_json(_ruta(env), a)
+    sucesos.anadir("movimiento", "Movimiento detectado (%d %% de la imagen)" % round(pct), env, ahora)
 
 
 def paso(previa, env=None, ahora=None, foto_ahora=camara.foto_al_momento, guardar_foto=camara.guardar_foto, ultimo_aviso=0.0):

@@ -13,8 +13,9 @@ Restart=on-failure
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-# El boton «Actualizar» del panel hace git pull en /opt/piker
-ReadWritePaths=/opt/piker
+# El boton «Actualizar» hace git pull en /opt/piker; restaurar una copia escribe /etc/piker/piker.conf;
+# pausar Pi-hole escribe en sus carpetas (el «-» significa «si existen»)
+ReadWritePaths=/opt/piker /etc/piker -/etc/pihole -/var/log/pihole
 PrivateTmp=true
 
 [Install]

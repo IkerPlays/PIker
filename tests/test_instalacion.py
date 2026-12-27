@@ -31,6 +31,12 @@ class Instalacion(unittest.TestCase):
             self.assertIn("StateDirectory", cp["Service"])
             self.assertIn("PIKER_STATE=/var/lib/piker/estado.json", cp["Service"]["Environment"])
 
+    def test_el_servicio_puede_escribir_donde_las_funciones_lo_necesitan(self):
+        txt = open(os.path.join(RAIZ, "systemd", "piker.service"), encoding="utf-8").read()
+        rw = [l for l in txt.splitlines() if l.startswith("ReadWritePaths=")][0]
+        for ruta in ("/opt/piker", "/etc/piker", "/etc/pihole"):           # actualizar, restaurar copias, pausar Pi-hole
+            self.assertIn(ruta, rw)
+
     def test_scripts_con_sintaxis_valida(self):
         if not shutil.which("bash"):
             self.skipTest("sin bash")

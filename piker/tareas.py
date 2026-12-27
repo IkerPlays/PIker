@@ -4,7 +4,7 @@ import sys
 import threading
 import time
 
-from . import alarmas, bluetooth, config, salud, sysinfo, system
+from . import alarmas, bluetooth, config, salud, sucesos, sysinfo, system
 
 COPIA_CADA_S = 24 * 3600
 AVISO_CADA_S = 1800
@@ -28,6 +28,7 @@ class Tareas:
     def paso_alarmas(self, ahora=None):
         for texto in alarmas.tick(self.env, ahora):
             self._aviso_oled(texto, 30)
+            sucesos.anadir("alarma", "Sonó: %s" % texto, self.env, ahora)
 
     def paso_salud(self, cp, ahora=None):
         ahora = ahora or time.time()
@@ -36,6 +37,7 @@ class Tareas:
         for a in alertas:
             if a["nivel"] == "critico" and ahora - self.ultimo_aviso.get(a["id"], float("-inf")) > AVISO_CADA_S:
                 self.ultimo_aviso[a["id"]] = ahora
+                sucesos.anadir("salud", a["texto"], self.env, ahora)
                 self._aviso_oled(a["texto"], 10)
         for k in [k for k in self.ultimo_aviso if k not in {a["id"] for a in alertas}]:
             del self.ultimo_aviso[k]                                  # el problema se arreglo: si vuelve, se avisa otra vez

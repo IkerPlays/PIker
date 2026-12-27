@@ -11,7 +11,7 @@ import sys
 import tarfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import config, sysinfo, system, welcome
+from . import config, sucesos, sysinfo, system, welcome
 
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -101,6 +101,8 @@ def r_modo_set(req):
     m = req.body.get("modo")
     if m not in MODOS or m == "arranque":
         raise ApiError(400, "modo debe ser uno de: " + ", ".join(MODOS[1:]))
+    if ESTADO["modo"] != m:
+        sucesos.anadir("modo", "Modo: %s" % m)
     ESTADO["modo"] = m
     if m != "selector":
         CAPTURA["datos"] = CAPTURA["tipo"] = None            # la captura del escritorio no se guarda mas de lo necesario
@@ -163,6 +165,7 @@ def r_version(req):
 @route("POST", "/api/sistema/actualizar")
 def r_actualizar(req):
     ok, antes, despues, msg = system.update()
+    sucesos.anadir("actualizacion", ("Actualizado %s -> %s" % (antes, despues)) if ok and antes != despues else "Actualización: " + msg)
     return (200 if ok else 500), {"ok": ok, "antes": antes, "despues": despues, "mensaje": msg}
 
 
@@ -174,7 +177,9 @@ def r_copias(req):
 @route("POST", "/api/sistema/copia")
 def r_copia(req):
     try:
-        return 200, system.make_backup(req.cfg())
+        r = system.make_backup(req.cfg())
+        sucesos.anadir("copia", "Copia creada: %s" % r["archivo"])
+        return 200, r
     except OSError as e:
         raise ApiError(500, "no se pudo crear la copia: %s" % e.strerror)
 
@@ -190,7 +195,9 @@ def _nombre_copia(req):
 def r_copia_restaurar(req):
     _confirmado(req)
     try:
-        return 200, system.restaurar_copia(req.cfg(), _nombre_copia(req))
+        r = system.restaurar_copia(req.cfg(), _nombre_copia(req))
+        sucesos.anadir("copia", "Copia restaurada (%d archivos)" % r["restaurados"])
+        return 200, r
     except ValueError as e:
         raise ApiError(400, str(e))
     except (OSError, tarfile.TarError) as e:
@@ -234,7 +241,7 @@ def r_reiniciar_piker(req):
 
 def cargar_modulos():
     """Modulos opcionales: cada uno registra sus rutas al importarse. Si uno falla, el resto sigue funcionando."""
-    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api", "wifi_api", "bluetooth_api", "alarmas_api", "salud_api", "gaming_api", "voz_api", "diagnostico_api", "camara_api", "pihole_api", "musica_api", "perfiles_api", "primeros_api", "tiempo_notas_api"):
+    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api", "wifi_api", "bluetooth_api", "alarmas_api", "salud_api", "gaming_api", "voz_api", "diagnostico_api", "camara_api", "pihole_api", "musica_api", "perfiles_api", "primeros_api", "tiempo_notas_api", "sucesos_api"):
         try:
             __import__("piker." + nombre)
         except ImportError as e:
@@ -333,6 +340,7 @@ def main(argv=None):
         Tareas().iniciar()
     except Exception as e:
         print("PIker: no se pudieron iniciar las tareas: %r" % e, file=sys.stderr, flush=True)
+    sucesos.anadir("arranque", "PIker arrancó")
     try:
         from . import movimiento
         movimiento.arrancar()
