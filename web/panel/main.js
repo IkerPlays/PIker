@@ -38,8 +38,13 @@
   }
   PIKER.api("GET", "/api/modo").then(function (m) {
     if (m && (m.modo === "system" || m.modo === "dev")) {
-      rail.appendChild(PIKER.el("button", { type: "button", class: "salir", "aria-label": "Salir al selector", onclick: salir }, [PIKER.icono("salir"), PIKER.el("span", { texto: "Salir" })]));
+      rail.appendChild(PIKER.el("button", { type: "button", clase: "salir", "aria-label": "Salir al selector", onclick: salir }, [PIKER.icono("i-salir"), PIKER.el("span", { texto: "Salir" })]));
       if (m.modo === "dev" && !location.hash) mostrar("dev");
+      if (m.modo === "system") {                                 // en System Zone no hay pestaña Dev
+        PIKER.tabs = PIKER.tabs.filter(function (x) { return x.id !== "dev"; });
+        var bd = rail.querySelector('button[data-id="dev"]'); if (bd) bd.remove();
+        if (activa === "dev") mostrar("inicio");
+      }
     }
   }).catch(function () {});
   var guardada = null;

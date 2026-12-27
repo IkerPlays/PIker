@@ -34,21 +34,27 @@ class Instalacion(unittest.TestCase):
     def test_scripts_con_sintaxis_valida(self):
         if not shutil.which("bash"):
             self.skipTest("sin bash")
-        for f in ("install.sh", "bin/piker-pantalla", "bin/piker-panel"):
+        for f in ("install.sh", "bin/piker-pantalla", "bin/piker-panel", "bin/piker-selector", "bin/piker-modo", "bin/piker-gaming-instalar", "bin/piker-voz-instalar"):
             r = subprocess.run(["bash", "-n", os.path.join(RAIZ, f)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, "%s: %s" % (f, r.stderr))
             self.assertTrue(os.access(os.path.join(RAIZ, f), os.X_OK), f + " no es ejecutable")
 
     def test_instalador_copia_todo_lo_necesario(self):
         txt = open(os.path.join(RAIZ, "install.sh"), encoding="utf-8").read()
-        for s in ("SERVICIOS=(piker piker-oled piker-sensor)", "python3-smbus", "python3-pil", "udisks2", "piker-panel.desktop", "do_i2c"):
+        for s in ("SERVICIOS=(piker piker-oled piker-sensor)", "python3-smbus", "python3-pil", "udisks2", "piker-panel.desktop", "piker-selector.desktop", "do_i2c", "grim", "espeak-ng", "PULSE_SERVER", "XDG_RUNTIME_DIR"):
             self.assertIn(s, txt)
+
+    def test_el_audio_del_servicio_se_instala_y_se_quita(self):
+        txt = open(os.path.join(RAIZ, "install.sh"), encoding="utf-8").read()
+        self.assertIn("piker.service.d/audio.conf", txt)
+        self.assertIn("ProtectHome=read-only", txt)                 # con ProtectHome=true el servicio no vería /run/user (el sonido)
+        self.assertIn("rm -rf /etc/systemd/system/piker.service.d", txt)
 
     def test_todos_los_modulos_de_rutas_se_cargan(self):
         from piker import server
         server.cargar_modulos()
         rutas = {k[1] for k in server.ROUTES}
-        for r in ("/api/estado", "/api/oled/estado", "/api/sensor", "/api/sd", "/api/audio", "/api/pantalla", "/api/dev", "/api/sistema/copia"):
+        for r in ("/api/estado", "/api/oled/estado", "/api/sensor", "/api/sd", "/api/audio", "/api/pantalla", "/api/dev", "/api/sistema/copia", "/api/modo", "/api/captura", "/api/gaming", "/api/voz", "/api/voz/ordenar"):
             self.assertIn(r, rutas)
 
 

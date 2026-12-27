@@ -5,7 +5,7 @@ PIKER.registrar({ id: "dev", titulo: "Dev", icono: "i-dev", montar: function (ra
   var cuerpo = el("div"); raiz.appendChild(cuerpo);
   function pre(txt) { var p = el("pre", { clase: "consola" }); p.textContent = txt; return p; }
   PIKER.api("GET", "/api/dev").then(function (d) {
-    if (!d.activo) { cuerpo.appendChild(el("p", { clase: "nota", texto: "El modo Dev está desactivado. Para usarlo, edita /etc/piker/piker.conf, pon enabled = true en la sección [dev] y reinicia el servicio." })); return; }
+    if (!d.activo) { cuerpo.appendChild(el("p", { clase: "nota", texto: "El modo Dev está desactivado. Para usarlo, entra desde el selector en «Modo Dev», o edita /etc/piker/piker.conf, pon enabled = true en la sección [dev] y reinicia el servicio." })); return; }
     var salida = pre("Elige un comando o un registro.");
     cuerpo.appendChild(el("h2", { texto: "Servicios" }));
     var serv = el("div", { clase: "fila" }); cuerpo.appendChild(serv);

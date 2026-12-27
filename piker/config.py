@@ -19,6 +19,15 @@ DEFAULTS = {
     ("saver", "after_minutes"): "5",
     ("saver", "photos_dir"): "",
     ("oled", "enabled"): "true",
+    ("voz", "enabled"): "true",
+    ("voz", "ia"): "true",                                  # si no entiende una orden, pregunta a la IA local (Ollama)
+    ("voz", "ollama_url"): "http://127.0.0.1:11434",        # solo se admite una direccion de esta misma Pi
+    ("voz", "ollama_model"): "qwen2.5:1.5b",
+    ("voz", "whisper_model"): "base",
+    ("voz", "idioma"): "es",
+    ("voz", "hablar"): "true",                              # responde en voz alta
+    ("voz", "segundos"): "5",                               # cuanto escucha cada vez
+    ("voz", "piper_model"): "",                             # ruta a una voz de Piper; si esta vacia se usa espeak-ng
     ("oled", "height"): "64",                   # 64 o 32
     ("oled", "rotate_s"): "6",
     ("oled", "pages"): "reloj,sistema,red,wifi,bluetooth,ambiente,grafica,alarmas,salud",

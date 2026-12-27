@@ -86,3 +86,19 @@ mem_warn = 92
 [bluetooth]
 # Reconectar el último dispositivo al arrancar
 reconnect = true
+
+[voz]
+# Asistente de voz (todo en la Pi, sin enviar nada fuera). Se usa desde la pestaña Voz del panel.
+enabled = true
+# Si no entiende una orden, se la pregunta a la IA local (Ollama). Solo acepta una direccion de esta misma Pi.
+ia = true
+ollama_url = http://127.0.0.1:11434
+ollama_model = qwen2.5:1.5b
+# Modelo de Whisper para entender la voz: tiny (rapido), base o small (mejor, mas lento)
+whisper_model = base
+idioma = es
+# Responder en voz alta (espeak-ng, o Piper si pones la ruta a una voz)
+hablar = true
+piper_model =
+# Segundos que escucha cada vez
+segundos = 5

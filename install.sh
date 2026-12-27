@@ -12,6 +12,7 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"
 if [ "${1:-}" = "--quitar" ]; then
   for s in "${SERVICIOS[@]}"; do systemctl disable --now "$s.service" 2>/dev/null || true; rm -f "/etc/systemd/system/$s.service"; done
   systemctl daemon-reload
+  rm -rf /etc/systemd/system/piker.service.d
   rm -f /etc/xdg/autostart/piker-pantalla.desktop /usr/share/applications/piker-panel.desktop /usr/share/applications/piker-selector.desktop
   [ -n "$USUARIO" ] && rm -f "/home/$USUARIO/Desktop/piker-selector.desktop" || true
   rm -rf "$DESTINO"
@@ -21,7 +22,7 @@ fi
 
 echo "==> Paquetes"
 apt-get update -qq
-apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl network-manager bluez curl git grim scrot
+apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl network-manager bluez curl git grim scrot espeak-ng pipewire-alsa
 command -v chromium-browser >/dev/null || command -v chromium >/dev/null || apt-get install -y chromium-browser || apt-get install -y chromium
 
 echo "==> Archivos en $DESTINO"
@@ -37,6 +38,19 @@ mkdir -p /etc/piker
 echo "==> I2C (pantalla pequeña y sensor)"
 if command -v raspi-config >/dev/null; then raspi-config nonint do_i2c 0 || echo "No pude activar I2C: hazlo con sudo raspi-config"; fi
 [ -n "$USUARIO" ] && usermod -aG i2c,video,audio "$USUARIO" || true
+
+echo "==> Audio del servidor"
+# El servidor corre como root pero el sonido es de tu sesion: le decimos donde esta (si no, pactl y arecord no lo encuentran)
+if [ -n "$USUARIO" ]; then
+  UID_USUARIO="$(id -u "$USUARIO")"
+  mkdir -p /etc/systemd/system/piker.service.d
+  cat > /etc/systemd/system/piker.service.d/audio.conf <<ENDSRV
+[Service]
+Environment=XDG_RUNTIME_DIR=/run/user/$UID_USUARIO
+Environment=PULSE_SERVER=unix:/run/user/$UID_USUARIO/pulse/native
+ProtectHome=read-only
+ENDSRV
+fi
 
 echo "==> Servicios"
 for s in "${SERVICIOS[@]}"; do cp "$AQUI/systemd/$s.service" /etc/systemd/system/; done

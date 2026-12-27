@@ -1,0 +1,99 @@
+"""Lo que las ordenes de voz pueden hacer en la Pi. Cada funcion usa los mismos modulos que el panel."""
+import datetime
+import time
+
+from .. import alarmas, audio, config, display, sysinfo
+from . import ordenes
+
+
+class Contexto:
+    def __init__(self, cp, env=None, run=None):
+        self.cp, self.env = cp, env
+        self.run = run
+
+    def ahora(self):
+        return datetime.datetime.now()
+
+    def ambiente(self):
+        m = config.read_json(config.state_file("sensor.json", self.env))
+        if not isinstance(m, dict) or time.time() - float(m.get("ts", 0) or 0) > 600:
+            return None
+        return m
+
+    def temp_cpu(self):
+        return sysinfo.temp_c()
+
+    def resumen_sistema(self):
+        t, mem, dk = sysinfo.temp_c(), sysinfo.mem() or {}, sysinfo.disk() or {}
+        partes = []
+        if t is not None:
+            partes.append("la temperatura es de %d grados" % round(t))
+        if mem.get("pct") is not None:
+            partes.append("la memoria está al %d por ciento" % round(mem["pct"]))
+        if dk.get("pct") is not None:
+            partes.append("el disco al %d por ciento" % round(dk["pct"]))
+        thr = (sysinfo.throttled() or {}).get("now") or []
+        if "undervolt" in thr:
+            partes.append("pero la fuente de alimentación es floja")
+        return ("Todo en orden: " if not thr else "Ojo: ") + ", ".join(partes) + "." if partes else "No puedo leer el estado ahora mismo."
+
+    def temporizador(self, segundos):
+        alarmas.anadir_temporizador(segundos, "Voz", self.env)
+
+    def alarma(self, hhmm):
+        """Alarma para la proxima vez que sea esa hora (se repite cada semana ese dia)."""
+        ahora = self.ahora()
+        h, m = int(hhmm[:2]), int(hhmm[3:])
+        c = ahora.replace(hour=h, minute=m, second=0, microsecond=0)
+        if c <= ahora:
+            c += datetime.timedelta(days=1)
+        alarmas.anadir_alarma(hhmm, [c.weekday()], "Voz", self.env)
+
+    def parar(self):
+        return alarmas.parar(self.env)
+
+    def posponer(self):
+        return alarmas.posponer(5, self.env) is not None
+
+    def _salida(self):
+        kw = {"run": self.run} if self.run else {}
+        e = audio.estado(**kw)
+        if not e.get("disponible"):
+            return None, e.get("mensaje") or "No hay audio."
+        lista = e["salidas"]
+        d = next((x for x in lista if x.get("predeterminado")), lista[0] if lista else None)
+        return d, "No hay ninguna salida de audio." if d is None else ""
+
+    def volumen(self, orden):
+        d, err = self._salida()
+        if d is None:
+            return err
+        kw = {"run": self.run} if self.run else {}
+        if "silencio" in orden:
+            ok, msg = audio.silenciar("salida", d["nombre"], orden["silencio"], **kw)
+            return ("Silenciado." if orden["silencio"] else "Sonido activado.") if ok else "No pude cambiarlo."
+        if orden.get("pct") is not None:
+            pct = orden["pct"]
+        elif "delta" in orden:
+            pct = (d.get("volumen") or 0) + orden["delta"]
+        else:
+            return "¿A qué volumen? Por ejemplo: volumen al cincuenta."
+        pct = max(0, min(100, pct))
+        ok, msg = audio.volumen("salida", d["nombre"], pct, **kw)
+        return "Volumen al %d por ciento." % pct if ok else "No pude cambiar el volumen."
+
+    def brillo(self, orden):
+        actual = display.ajustes(self.cp, self.env)["brillo"]
+        if orden.get("pct") is not None:
+            pct = orden["pct"]
+        elif "delta" in orden:
+            pct = actual + orden["delta"]
+        else:
+            return "¿A qué brillo? Por ejemplo: brillo al cincuenta."
+        pct = max(5, min(100, pct))
+        display.guardar({"brillo": pct}, self.env)
+        ok, msg = display.poner_brillo(pct)
+        return "Brillo al %d por ciento." % pct if ok else "Guardado, pero esta pantalla no deja cambiar el brillo desde el sistema."
+
+    def noche(self, modo):
+        display.guardar({"noche": modo}, self.env)
