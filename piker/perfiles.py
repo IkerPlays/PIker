@@ -7,7 +7,7 @@ from . import config
 
 LOCK = threading.Lock()
 ACENTOS = {"azul": "#8ea2ff", "violeta": "#b48cff", "verde": "#4fd1a5", "naranja": "#ffb86b", "rosa": "#ff8fb8"}
-WIDGETS = ("reloj", "ambiente", "musica", "alarmas", "pihole", "sistema")
+WIDGETS = ("reloj", "ambiente", "musica", "alarmas", "pihole", "sistema", "tiempo", "notas")
 MAX_PERFILES = 8
 
 

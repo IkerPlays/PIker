@@ -5,7 +5,7 @@ PIKER.registrar({ id: "perfiles", titulo: "Perfiles", icono: "i-perfil", montar:
   raiz.appendChild(el("h1", { texto: "Perfiles" }));
   raiz.appendChild(el("p", { clase: "nota", texto: "Cada perfil tiene su color y sus widgets. El perfil activo es el que se ve en el Modo Kiosko; también se cambia con un toque desde el selector." }));
   var lista = el("div", { clase: "lista-diag" });
-  var NOMBRES = { reloj: "Reloj", ambiente: "Ambiente", musica: "Música", alarmas: "Alarmas", pihole: "Pi-hole", sistema: "La Pi" };
+  var NOMBRES = { reloj: "Reloj", ambiente: "Ambiente", musica: "Música", alarmas: "Alarmas", pihole: "Pi-hole", sistema: "La Pi", tiempo: "Tiempo", notas: "Notas" };
   raiz.appendChild(lista);
 
   function formulario(datos, colores, widgets, alGuardar, titulo) {

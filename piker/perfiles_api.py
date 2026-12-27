@@ -1,7 +1,7 @@
 """Rutas de perfiles y datos del Modo Kiosko (todo lo de los widgets en una sola llamada)."""
 import time
 
-from . import alarmas, config, musica, perfiles, pihole, sysinfo
+from . import alarmas, config, musica, notas, perfiles, pihole, sysinfo, tiempo
 from .server import METER, ApiError, route
 
 
@@ -78,6 +78,10 @@ def kiosko(req):
         datos["alarmas"] = alarmas.siguiente()
     if "musica" in ws:
         datos["musica"] = musica.estado()
+    if "tiempo" in ws:
+        datos["tiempo"] = tiempo.obtener()
+    if "notas" in ws:
+        datos["notas"] = [n for n in notas.listar() if not n["hecha"]][:5]
     if "pihole" in ws:
         ins = pihole.instalado()
         datos["pihole"] = {"instalado": ins, "estadisticas": pihole.estadisticas(config.get(cp, "pihole", "url"), config.get(cp, "pihole", "password")) if ins else None}

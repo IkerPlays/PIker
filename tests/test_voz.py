@@ -30,6 +30,8 @@ class Falso:
     def volumen(self, o): self.hecho.append(("volumen", o)); return "ok volumen"
     def brillo(self, o): self.hecho.append(("brillo", o)); return "ok brillo"
     def noche(self, m): self.hecho.append(("noche", m))
+    def nota(self, t): self.hecho.append(("nota", t)); return True
+    def tiempo(self): return "Ahora hay 18 grados."
 
 
 class Reglas(unittest.TestCase):
@@ -73,6 +75,17 @@ class Reglas(unittest.TestCase):
         self.assertEqual(self.acc("pon el brillo al cincuenta")["pct"], 50)
         self.assertEqual(self.acc("baja el brillo")["delta"], -20)
         self.assertEqual(self.acc("quita el modo noche")["modo"], "off")
+
+    def test_notas_y_tiempo(self):
+        o = self.acc("PIker, anota comprar pan y leche")
+        self.assertEqual((o["accion"], o["texto"]), ("nota", "comprar pan y leche"))
+        self.assertEqual(self.acc("apúntame que tengo médico el lunes")["texto"], "tengo medico el lunes")
+        self.assertEqual(self.acc("qué tiempo hace")["accion"], "tiempo")
+        self.assertEqual(self.acc("va a llover hoy")["accion"], "tiempo")
+        self.assertNotEqual((self.acc("pon un temporizador de cinco minutos") or {}).get("accion"), "tiempo")
+        f = Falso()
+        self.assertEqual(ordenes.ejecutar(self.acc("anota pan"), f), "Anotado.")
+        self.assertIn(("nota", "pan"), f.hecho)
 
     def test_no_entiende_lo_que_no_es_una_orden(self):
         for t in ("cuéntame un chiste", "quién ganó el mundial", "", "   "):

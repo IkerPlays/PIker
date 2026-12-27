@@ -13,7 +13,7 @@ UNIDADES = {"cero": 0, "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro
             "veinticinco": 25, "veintiseis": 26, "veintisiete": 27, "veintiocho": 28, "veintinueve": 29, "treinta": 30, "cuarenta": 40,
             "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100}
 AYUDA = ("Puedo decirte la hora y la fecha, la temperatura y la humedad, poner temporizadores y alarmas, parar la alarma, "
-         "subir o bajar el volumen y el brillo, activar el modo noche y contarte el estado de la Pi. Para lo demás, se lo pregunto a la IA si está instalada.")
+         "subir o bajar el volumen y el brillo, apuntar notas («anota comprar pan»), decirte el tiempo, activar el modo noche y contarte el estado de la Pi. Para lo demás, se lo pregunto a la IA si está instalada.")
 
 
 def normalizar(texto):
@@ -131,6 +131,11 @@ def interpretar(texto):
         if re.search(r"\b(baja|reduce|mas bajo|mas suave|menor|disminuye)\b", t):
             return {"accion": "volumen", "delta": -10}
         return {"accion": "volumen", "pct": None}
+    m = re.match(r"^(anota|apunta|apuntame|anotame|recuerdame|nota)\b[: ]*(que )?(.+)$", t)
+    if m and len(m.group(3)) > 1:
+        return {"accion": "nota", "texto": m.group(3)}
+    if re.search(r"\bque tiempo (hace|hara)\b|\bva a llover\b|\bllover\b|\bparaguas\b|\bprevision\b", t):
+        return {"accion": "tiempo"}
     if re.search(r"\bhumedad\b", t):
         return {"accion": "ambiente", "que": "humedad"}
     if re.search(r"\bpresion\b", t):
@@ -176,6 +181,10 @@ def ejecutar(orden, ctx):
         if orden["que"] == "presion":
             return "La presión es de %d hectopascales." % round(m["pres_hpa"]) if m.get("pres_hpa") is not None else "No tengo la presión."
         return "Hay %.1f grados." % m["temp_c"] if m.get("temp_c") is not None else "No tengo la temperatura."
+    if a == "nota":
+        return "Anotado." if ctx.nota(orden["texto"]) else "No pude guardar la nota."
+    if a == "tiempo":
+        return ctx.tiempo()
     if a == "temp_cpu":
         t = ctx.temp_cpu()
         return "La Raspberry está a %d grados." % round(t) if t is not None else "No puedo leer la temperatura de la Raspberry."

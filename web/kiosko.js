@@ -70,6 +70,22 @@
       w.appendChild(f);
       return w;
     },
+    tiempo: function (v) {
+      var w = tarjeta("El tiempo");
+      if (!v.ok) { w.appendChild(el("div", "sub", v.mensaje)); return w; }
+      var d = v.datos;
+      w.appendChild(el("div", "gran", d.temp_c == null ? "--" : Math.round(d.temp_c) + " °C"));
+      w.appendChild(el("div", "sub", d.estado + (d.viento_kmh != null ? " · viento " + Math.round(d.viento_kmh) + " km/h" : "")));
+      if (d.dias && d.dias[0]) w.appendChild(el("div", "sub", "Hoy " + Math.round(d.dias[0].min) + "° / " + Math.round(d.dias[0].max) + "°" + (d.dias[0].lluvia_pct != null ? " · lluvia " + Math.round(d.dias[0].lluvia_pct) + " %" : "")));
+      if (v.vieja) w.appendChild(el("div", "sub", "(sin conexión: dato anterior)"));
+      return w;
+    },
+    notas: function (v) {
+      var w = tarjeta("Notas");
+      if (!v.length) { w.appendChild(el("div", "sub", "Nada pendiente")); return w; }
+      v.forEach(function (n) { w.appendChild(el("div", "sub", "- " + n.texto)); });
+      return w;
+    },
     pihole: function (v) {
       var w = tarjeta("Pi-hole");
       if (!v.instalado) { w.appendChild(el("div", "sub", "No instalado")); return w; }

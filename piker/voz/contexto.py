@@ -2,7 +2,7 @@
 import datetime
 import time
 
-from .. import alarmas, audio, config, display, sysinfo
+from .. import alarmas, audio, config, display, notas, sysinfo, tiempo
 from . import ordenes
 
 
@@ -97,3 +97,21 @@ class Contexto:
 
     def noche(self, modo):
         display.guardar({"noche": modo}, self.env)
+
+    def nota(self, texto):
+        try:
+            notas.anadir(texto, self.env)
+            return True
+        except ValueError:
+            return False
+
+    def tiempo(self):
+        r = tiempo.obtener(self.env)
+        if not r["ok"]:
+            return "El tiempo no está activado: puedes hacerlo en la pestaña Tiempo." if "desactivado" in r["mensaje"] else r["mensaje"]
+        d = r["datos"]
+        txt = "Ahora hay %d grados y está %s." % (round(d["temp_c"]), d["estado"].lower()) if d.get("temp_c") is not None else "Está %s." % d["estado"].lower()
+        hoy = (d.get("dias") or [{}])[0]
+        if hoy.get("lluvia_pct") is not None and hoy["lluvia_pct"] >= 40:
+            txt += " Hoy hay un %d por ciento de probabilidad de lluvia." % round(hoy["lluvia_pct"])
+        return txt
