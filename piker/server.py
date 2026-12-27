@@ -333,6 +333,11 @@ def main(argv=None):
         Tareas().iniciar()
     except Exception as e:
         print("PIker: no se pudieron iniciar las tareas: %r" % e, file=sys.stderr, flush=True)
+    try:
+        from . import movimiento
+        movimiento.arrancar()
+    except Exception as e:
+        print("PIker: no se pudo iniciar la deteccion de movimiento: %r" % e, file=sys.stderr, flush=True)
     srv = ThreadingHTTPServer(("127.0.0.1", puerto), Handler)
     print("PIker escuchando en http://127.0.0.1:%d" % puerto, file=sys.stderr, flush=True)
     try:

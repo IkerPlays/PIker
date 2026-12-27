@@ -13,6 +13,7 @@ PIKER.registrar({ id: "ambiente", titulo: "Ambiente", icono: "i-ambiente", monta
   ["1h", "24h", "7d"].forEach(function (r) {
     fila.appendChild(el("button", { clase: "btn", type: "button", texto: r === "1h" ? "1 hora" : r === "24h" ? "24 horas" : "7 días", "data-r": r, onclick: function () { rango = r; cargarHist(); } }));
   });
+  fila.appendChild(el("a", { clase: "btn", href: "/api/sensor/csv?rango=7d", download: "ambiente.csv", texto: "Descargar CSV (7 días)" }));
   raiz.appendChild(el("h2", { texto: "Temperatura" })); raiz.appendChild(fila); raiz.appendChild(graf);
 
   function dibujar(pts) {

@@ -45,6 +45,22 @@ PIKER.registrar({ id: "camara", titulo: "Cámara", icono: "i-camara", montar: fu
   });
   bParar.addEventListener("click", function () { PIKER.api("POST", "/api/camara/timelapse", { parar: true }).then(cargar).catch(function () {}); });
 
+  raiz.appendChild(el("h2", { texto: "Detección de movimiento" }));
+  var movOn = el("input", { type: "checkbox", "aria-label": "Activar la detección de movimiento" });
+  var sens = el("select", { clase: "campo", "aria-label": "Sensibilidad" });
+  [["baja", "Baja"], ["media", "Media"], ["alta", "Alta"]].forEach(function (o) { sens.appendChild(el("option", { value: o[0], texto: o[1] })); });
+  var eventos = el("ul", { clase: "lista" });
+  raiz.appendChild(el("div", { clase: "fila" }, [el("label", { clase: "marca" }, [movOn, el("span", { texto: "Avisar si hay movimiento" })]), el("span", { texto: "Sensibilidad" }), sens]));
+  raiz.appendChild(el("p", { clase: "nota", texto: "Compara la imagen cada pocos segundos; si algo se mueve, guarda una foto y avisa en la pantalla pequeña. Todo se queda en la Pi." }));
+  raiz.appendChild(eventos);
+  function guardarMov() { PIKER.api("POST", "/api/movimiento", { activo: movOn.checked, sensibilidad: sens.value }).catch(function (e) { PIKER.aviso(e.message); }); }
+  movOn.addEventListener("change", guardarMov); sens.addEventListener("change", guardarMov);
+  function cargarMov() {
+    PIKER.api("GET", "/api/movimiento").then(function (m) {
+      movOn.checked = m.activo; sens.value = m.sensibilidad; eventos.textContent = "";
+      m.eventos.slice(-8).reverse().forEach(function (e) { eventos.appendChild(el("li", {}, [el("span", { texto: new Date(e.ts * 1000).toLocaleString("es-ES") }), el("span", { texto: e.foto || "sin foto" })])); });
+    }).catch(function () {});
+  }
   raiz.appendChild(el("h2", { texto: "Fotos guardadas" }));
   raiz.appendChild(galeria);
   raiz.appendChild(el("p", { clase: "nota", texto: "Se guardan las últimas 300; las más antiguas se borran solas para no llenar la tarjeta." }));
@@ -70,7 +86,7 @@ PIKER.registrar({ id: "camara", titulo: "Cámara", icono: "i-camara", montar: fu
       });
     }).catch(function () {});
   }
-  cargar();
-  var refresco = setInterval(function () { if (document.body.contains(raiz)) cargar(); else clearInterval(refresco); }, 5000);
+  cargar(); cargarMov();
+  var refresco = setInterval(function () { if (document.body.contains(raiz)) { cargar(); cargarMov(); } else clearInterval(refresco); }, 5000);
   return { parar: function () { vivo = false; clearTimeout(temporizador); clearInterval(refresco); } };
 } });

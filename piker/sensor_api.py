@@ -3,7 +3,7 @@ import time
 
 from . import config
 from .sensor import history
-from .server import ApiError, route
+from .server import ApiError, Raw, route
 
 RANGOS = {"1h": 3600, "24h": 86400, "7d": 7 * 86400}
 
@@ -25,3 +25,17 @@ def historial(req):
         raise ApiError(400, "rango debe ser 1h, 24h o 7d")
     pts = history.read(config.state_file("sensor-historial.jsonl"), time.time() - RANGOS[r])
     return 200, {"rango": r, "puntos": pts, "resumen": history.resumen(pts)}
+
+
+@route("GET", "/api/sensor/csv")
+def csv_(req):
+    """Todas las medidas del rango en CSV (se abre con Excel o LibreOffice)."""
+    r = req.query.get("rango", "7d")
+    if r not in RANGOS:
+        raise ApiError(400, "rango debe ser 1h, 24h o 7d")
+    pts = history.read(config.state_file("sensor-historial.jsonl"), time.time() - RANGOS[r], 100000)
+    filas = ["fecha,temperatura_c,humedad_pct,presion_hpa"]
+    for p in pts:
+        f = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(p["ts"]))
+        filas.append(",".join([f] + ["" if p.get(k) is None else str(p[k]) for k in ("temp_c", "hum_pct", "pres_hpa")]))
+    return 200, Raw(("\n".join(filas) + "\n").encode("utf-8"), "text/csv; charset=utf-8")

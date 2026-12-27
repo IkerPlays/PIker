@@ -53,3 +53,25 @@ def timelapse(req):
     if not ok:
         raise ApiError(409 if "Ya hay" in msg else 400, msg)
     return 200, {"ok": True}
+
+
+from . import movimiento                                    # noqa: E402
+
+
+@route("GET", "/api/movimiento")
+def mov_estado(req):
+    return 200, movimiento.ajustes()
+
+
+@route("POST", "/api/movimiento")
+def mov_poner(req):
+    activo = req.body.get("activo")
+    if activo is not None and not isinstance(activo, bool):
+        raise ApiError(400, "activo debe ser true o false")
+    try:
+        r = movimiento.guardar(activo, req.body.get("sensibilidad"))
+    except ValueError as e:
+        raise ApiError(400, str(e))
+    if r["activo"] and not camara.estado()["disponible"]:
+        raise ApiError(503, "Activado, pero no encuentro la cámara: conéctala.")
+    return 200, r
