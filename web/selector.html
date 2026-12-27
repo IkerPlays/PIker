@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIker</title>
+<link rel="stylesheet" href="boot.css">
+<link rel="stylesheet" href="selector.css">
+</head>
+<body data-fase="fin" data-parte="noche" class="entrando">
+<div class="fondo" aria-hidden="true">
+  <span class="burbuja b1"></span><span class="burbuja b2"></span><span class="burbuja b3"></span>
+  <span class="burbuja b4"></span><span class="burbuja b5"></span><span class="burbuja b6"></span>
+</div>
+<main class="selector">
+  <h1 class="titulo">¿A dónde vamos?</h1>
+  <div class="tarjetas" id="tarjetas" role="group" aria-label="Elige un modo">
+    <button type="button" class="tarjeta" data-modo="system">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="25" rx="3"/><path d="M17 41h14M24 34v7"/><path d="M13 27l6-7 5 4 7-9"/></svg>
+      <b>System Zone</b><span>Tu panel: sistema, ambiente, audio, Wi-Fi y más.</span>
+    </button>
+    <button type="button" class="tarjeta" data-modo="dev">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14L7 24l10 10M31 14l10 10-10 10M27 9l-6 30"/></svg>
+      <b>Modo Dev</b><span>Consola, servicios, registros y depuración.</span>
+    </button>
+    <button type="button" class="tarjeta" data-modo="escritorio">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="8" width="38" height="26" rx="3"/><path d="M5 28h38M16 41h16M24 34v7"/></svg>
+      <b>Escritorio</b><span>El escritorio normal de Raspberry Pi OS.</span>
+    </button>
+    <button type="button" class="tarjeta" data-modo="gaming">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 17h20a8 8 0 018 8l1 8a4.5 4.5 0 01-8 3l-3-5H16l-3 5a4.5 4.5 0 01-8-3l1-8a8 8 0 018-8z"/><path d="M15 23v6M12 26h6M31 25h.01M35 28h.01"/></svg>
+      <b>Gaming Mode</b><span>Escritorio de juegos: RetroArch, Steam y más.</span>
+    </button>
+  </div>
+  <p class="pista" id="pista" role="status"></p>
+</main>
+<div class="captura" id="captura" aria-hidden="true"><img id="captura-img" alt=""></div>
+<svg class="defs" width="0" height="0" aria-hidden="true">
+  <filter id="distorsion" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence id="ruido" type="fractalNoise" baseFrequency="0.004 0.06" numOctaves="2" seed="3" result="r"/>
+    <feDisplacementMap id="desplaza" in="SourceGraphic" in2="r" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<script src="selector.js"></script>
+</body>
+</html>

@@ -18,6 +18,30 @@
     var b = PIKER.el("button", { type: "button", "data-id": t.id, "aria-label": t.titulo, onclick: function () { mostrar(t.id); } }, [PIKER.icono(t.icono), PIKER.el("span", { texto: t.titulo })]);
     rail.appendChild(b);
   });
+  // «Salir»: solo en System Zone y Modo Dev (si el panel se abre suelto desde el escritorio no hace falta).
+  function distorsionar(ms) {
+    var d = document.getElementById("desplaza"), r = document.getElementById("ruido"), t0 = performance.now();
+    (function paso(t) {
+      var k = Math.min(1, (t - t0) / ms);
+      d.setAttribute("scale", (Math.sin(Math.min(1, k / .7) * Math.PI) * 60).toFixed(1));
+      r.setAttribute("baseFrequency", (0.004 + k * 0.01).toFixed(4) + " " + (0.06 + k * 0.05).toFixed(3));
+      if (k < 1) requestAnimationFrame(paso); else d.setAttribute("scale", "0");
+    })(t0);
+  }
+  function salir() {
+    document.body.classList.add("saliendo");
+    distorsionar(1100);
+    setTimeout(function () {
+      PIKER.api("POST", "/api/modo", { modo: "selector" }).then(function () { location.href = "/selector?desde=panel"; })
+        .catch(function () { document.body.classList.remove("saliendo"); PIKER.aviso("No se pudo volver al selector"); });
+    }, 1000);
+  }
+  PIKER.api("GET", "/api/modo").then(function (m) {
+    if (m && (m.modo === "system" || m.modo === "dev")) {
+      rail.appendChild(PIKER.el("button", { type: "button", class: "salir", "aria-label": "Salir al selector", onclick: salir }, [PIKER.icono("salir"), PIKER.el("span", { texto: "Salir" })]));
+      if (m.modo === "dev" && !location.hash) mostrar("dev");
+    }
+  }).catch(function () {});
   var guardada = null;
   try { guardada = localStorage.getItem("piker-tab"); } catch (e) {}
   mostrar(location.hash.slice(1) || guardada || "inicio");

@@ -8,7 +8,20 @@ Sistema para Raspberry Pi 5: PC portátil con pantalla táctil. Sustituye a PiCo
 2. Transición suave a un fondo de burbujas de gradiente que se mueven, con un sonido ambiente suave que sube poco a poco y se apaga al final.
 3. Saludo: **«Bienvenido, Nombre»** la primera vez, **«Bienvenido de nuevo, Nombre»** en los siguientes arranques.
 4. Cambia a **Buenos días / Buenas tardes / Buenas noches, Nombre** según la hora (6-11 días, 12-19 tardes, 20-5 noches). La paleta de colores cambia con ello.
-5. Se funde a negro y **se cierra la pantalla: queda el escritorio normal** de Raspberry Pi OS.
+5. Se funde a negro y aparece el **selector de modos**, sobre el mismo fondo de burbujas.
+
+## Selector de modos
+
+Después de la bienvenida eliges a dónde ir:
+
+| Modo | Qué es |
+| --- | --- |
+| **System Zone** | El panel de PIker a pantalla completa (sistema, ambiente, audio, Wi-Fi, Bluetooth, alarmas...). |
+| **Modo Dev** | El mismo panel con la pestaña Dev: consola, servicios, registros y depuración. Entrar desde aquí activa el modo Dev sin tocar `piker.conf`. |
+| **Escritorio** | El escritorio normal de Raspberry Pi OS, sin nada más. |
+| **Gaming Mode** | El escritorio con fondo de juegos. Las aplicaciones de juegos se preparan aparte. |
+
+**Cambiar de modo.** En System Zone y en Modo Dev hay un botón **Salir** al final de la barra lateral: el panel se distorsiona, se apaga suave y vuelve el selector. En el Escritorio y en Gaming hay un acceso **«Volver al selector de PIker»** (en el escritorio y en el menú): hace una captura de la pantalla, que se distorsiona y se apaga suave dejando ver el selector. La captura se borra en cuanto eliges otro modo. Si el sistema no tiene `grim` o `scrot`, la vuelta se hace sin la animación de la captura.
 
 Recargar la página durante el mismo arranque no cuenta como «de nuevo»: se recuerda por el identificador de arranque del sistema.
 
@@ -103,10 +116,10 @@ Con `?rapido=1` en la dirección, los tiempos se acortan (para pruebas).
 
 ## Qué está probado y qué no
 
-Probado con tests automáticos (252) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
+Probado con tests automáticos (274) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
 
-**Todavía no se ha probado en una Raspberry Pi real**, ni con la pantalla táctil, la OLED, el BME280, el lector de tarjetas o el adaptador de audio reales. Lo más probable que haya que ajustar al tenerlos: el chip y la dirección de la OLED, la dirección del sensor, el nombre de los dispositivos de audio y que `brightnessctl` funcione con tu pantalla (muchas pantallas HDMI no permiten cambiar el brillo por software; en ese caso el modo noche solo oscurece la imagen). El salvapantallas y el teclado funcionan dentro del panel de PIker, no sobre todo el escritorio de Raspberry Pi OS.
+**Todavía no se ha probado en una Raspberry Pi real**, ni con la pantalla táctil, la OLED, el BME280, el lector de tarjetas o el adaptador de audio reales. Tampoco el selector de modos sobre un escritorio real: la captura de pantalla (`grim` en Wayland, `scrot` en X11), el cambio de fondo con `pcmanfm` y el cierre de Chromium. Lo más probable que haya que ajustar al tenerlos: el chip y la dirección de la OLED, la dirección del sensor, el nombre de los dispositivos de audio y que `brightnessctl` funcione con tu pantalla (muchas pantallas HDMI no permiten cambiar el brillo por software; en ese caso el modo noche solo oscurece la imagen). El salvapantallas y el teclado funcionan dentro del panel de PIker, no sobre todo el escritorio de Raspberry Pi OS.
 
 ## Pantalla de arranque en la Pi
 
-`bin/piker-pantalla` abre Chromium en pantalla completa y lo cierra cuando la pantalla de arranque termina (si algo falla, lo cierra igualmente a los 40 s para no tapar el escritorio). El instalador lo deja en el autoarranque del escritorio.
+`bin/piker-pantalla` abre Chromium en pantalla completa y lo mantiene abierto en el selector, System Zone y Modo Dev; lo cierra al elegir Escritorio o Gaming (si la bienvenida falla, lo cierra igualmente a los 40 s para no tapar el escritorio). `bin/piker-selector` es el «Volver al selector» y `bin/piker-modo` ajusta el fondo de pantalla del modo. El instalador deja la pantalla en el autoarranque y el acceso al selector en el escritorio y en el menú.

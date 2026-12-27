@@ -15,7 +15,11 @@ from . import config, sysinfo, system, welcome
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 MAX_BODY = 64 * 1024
-ESTADO = {"listo": False}                 # en memoria: vale solo para este arranque del servidor
+MODOS = ("arranque", "selector", "system", "dev", "escritorio", "gaming")
+ESTADO = {"listo": False, "modo": "arranque"}   # en memoria: vale solo para este arranque del servidor
+CAPTURA = {"datos": None, "tipo": None}          # captura del escritorio para la animacion de «volver al selector»
+MAX_CAPTURA = 8 * 1024 * 1024
+RAW = {}                                          # (metodo, ruta) -> maximo de bytes de cuerpo binario
 METER = sysinfo.CpuMeter()
 ROUTES = {}                               # (metodo, ruta) -> funcion(req) -> (codigo, objeto)
 
@@ -33,9 +37,12 @@ class ApiError(Exception):
         self.code, self.msg = code, msg
 
 
-def route(method, path):
+def route(method, path, raw=0):
+    """Registra una ruta. Con raw=N recibe el cuerpo binario (hasta N bytes) en req.raw, en vez de un JSON."""
     def deco(fn):
         ROUTES[(method, path)] = fn
+        if raw:
+            RAW[(method, path)] = raw
         return fn
     return deco
 
@@ -44,8 +51,8 @@ def archivo_web(ruta, base=WEB):
     """Ruta absoluta de un archivo dentro de web/, o None si se sale de la carpeta o no existe."""
     if ruta in ("", "/"):
         ruta = "/boot.html"
-    if ruta == "/panel":
-        ruta = "/panel.html"
+    if ruta in ("/panel", "/selector"):
+        ruta += ".html"
     if "\\" in ruta or "\x00" in ruta:
         return None
     real_base = os.path.realpath(base)
@@ -56,8 +63,8 @@ def archivo_web(ruta, base=WEB):
 
 
 class Req:
-    def __init__(self, handler, body, query):
-        self.h, self.body, self.query = handler, body, query
+    def __init__(self, handler, body, query, raw=b""):
+        self.h, self.body, self.query, self.raw = handler, body, query, raw
 
     def cfg(self):
         return config.load()
@@ -77,8 +84,50 @@ def r_saludo(req):
 
 @route("POST", "/api/listo")
 def r_listo(req):
-    ESTADO["listo"] = True                                  # la pantalla de arranque ha terminado: el lanzador cerrara Chromium
-    return 200, {"listo": True}
+    ESTADO["listo"] = True                                  # la bienvenida ha terminado: ahora se ve el selector de modos
+    if ESTADO["modo"] == "arranque":
+        ESTADO["modo"] = "selector"
+    return 200, {"listo": True, "modo": ESTADO["modo"]}
+
+
+@route("GET", "/api/modo")
+def r_modo(req):
+    return 200, {"modo": ESTADO["modo"], "modos": list(MODOS[1:])}
+
+
+@route("POST", "/api/modo")
+def r_modo_set(req):
+    m = req.body.get("modo")
+    if m not in MODOS or m == "arranque":
+        raise ApiError(400, "modo debe ser uno de: " + ", ".join(MODOS[1:]))
+    ESTADO["modo"] = m
+    if m != "selector":
+        CAPTURA["datos"] = CAPTURA["tipo"] = None            # la captura del escritorio no se guarda mas de lo necesario
+    return 200, {"modo": m}
+
+
+def _tipo_imagen(b):
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if b[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    return None
+
+
+@route("POST", "/api/captura", raw=MAX_CAPTURA)
+def r_captura_set(req):
+    t = _tipo_imagen(req.raw)
+    if not t:
+        raise ApiError(400, "la captura debe ser PNG o JPEG")
+    CAPTURA["datos"], CAPTURA["tipo"] = req.raw, t
+    return 200, {"ok": True}
+
+
+@route("GET", "/api/captura")
+def r_captura(req):
+    if not CAPTURA["datos"]:
+        raise ApiError(404, "no hay captura")
+    return 200, Raw(CAPTURA["datos"], CAPTURA["tipo"])
 
 
 @route("GET", "/api/arranque")
@@ -164,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
         fn = ROUTES.get((metodo, ruta))
         if not fn:
             return self._json(404, {"error": "no encontrado"})
-        body = {}
+        body, raw = {}, b""
         if metodo == "POST":
             if self.headers.get("X-Piker") != "1":
                 return self._json(403, {"error": "falta la cabecera X-Piker"})
@@ -172,9 +221,12 @@ class Handler(BaseHTTPRequestHandler):
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 return self._json(400, {"error": "Content-Length no valido"})
-            if n > MAX_BODY:
+            maximo = RAW.get((metodo, ruta))
+            if n > (maximo or MAX_BODY):
                 return self._json(413, {"error": "peticion demasiado grande"})
-            if n:
+            if maximo:
+                raw = self.rfile.read(n)
+            elif n:
                 try:
                     body = json.loads(self.rfile.read(n).decode("utf-8"))
                 except (ValueError, UnicodeError):
@@ -182,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body, dict):
                     return self._json(400, {"error": "se esperaba un objeto JSON"})
         try:
-            codigo, obj = fn(Req(self, body, query))
+            codigo, obj = fn(Req(self, body, query, raw))
         except ApiError as e:
             return self._json(e.code, {"error": e.msg})
         except Exception as e:                              # un fallo de un modulo no tumba el servidor

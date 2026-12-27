@@ -1,5 +1,5 @@
 "use strict";
-// Pantalla de arranque de PIker: logo + barra -> burbujas -> «Bienvenido...» -> «Buenos días/tardes/noches...» -> escritorio
+// Pantalla de arranque de PIker: logo + barra -> burbujas -> «Bienvenido...» -> «Buenos días/tardes/noches...» -> selector de modos
 (function () {
   var q = new URLSearchParams(location.search);
   var rapido = q.get("rapido") === "1";                       // para pruebas: tiempos cortos
@@ -129,8 +129,10 @@
       return espera(T.fundido);
     }).then(function () {
       document.dispatchEvent(new CustomEvent("piker:listo", { detail: s }));
-      if (q.get("sin_salir") === "1") return;                // pruebas: no avisar
-      return fetch("/api/listo", { method: "POST", cache: "no-store", headers: { "X-Piker": "1" } }).catch(function () {});   // ...y avisa: el lanzador cierra la pantalla y queda el escritorio
+      if (q.get("sin_salir") === "1") return;                // pruebas: no avisar ni cambiar de pagina
+      return fetch("/api/listo", { method: "POST", cache: "no-store", headers: { "X-Piker": "1" } }).catch(function () {}).then(function () {
+        location.replace("/selector" + (rapido ? "?rapido=1" : ""));   // ...y avisa; despues de la bienvenida se elige el modo
+      });
     });
   });
 })();

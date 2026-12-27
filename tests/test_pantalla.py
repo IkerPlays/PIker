@@ -25,7 +25,8 @@ class Lanzador(unittest.TestCase):
         with open(fake, "w") as f:
             f.write("#!/bin/sh\necho $$ > '%s'\nexec sleep 60\n" % self.pidfile)
         os.chmod(fake, 0o755)
-        server.ESTADO["listo"] = False
+        server.ESTADO.update({"listo": False, "modo": "arranque"})
+        server.CAPTURA.update({"datos": None, "tipo": None})
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.addCleanup(self.srv.server_close)
@@ -55,18 +56,60 @@ class Lanzador(unittest.TestCase):
             time.sleep(0.1)
         return False
 
-    def test_cierra_chromium_al_terminar(self):
+    def post(self, ruta, cuerpo=b""):
+        return urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d%s" % (self.port, ruta), data=cuerpo, method="POST",
+                                                             headers={"X-Piker": "1", "Content-Type": "application/json"}), timeout=5)
+
+    def arrancar(self):
         p = self.lanzar()
         self.addCleanup(lambda: p.poll() is None and p.kill())
         self.assertTrue(self.esperar(lambda: os.path.exists(self.pidfile)))
-        pid = int(open(self.pidfile).read())
+        return p, int(open(self.pidfile).read())
+
+    def test_tras_la_bienvenida_sigue_abierto_el_selector(self):
+        p, pid = self.arrancar()
         time.sleep(0.5)
-        self.assertTrue(self.vivo(pid))                    # mientras la pagina no avisa, sigue abierto
+        self.assertTrue(self.vivo(pid))
+        self.post("/api/listo")
+        time.sleep(1)
+        self.assertEqual(server.ESTADO["modo"], "selector")
+        self.assertTrue(self.vivo(pid))                    # el selector esta en pantalla: Chromium no se cierra
         self.assertIsNone(p.poll())
-        urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/api/listo" % self.port, data=b"", method="POST", headers={"X-Piker": "1"}), timeout=5)
-        self.assertTrue(self.esperar(lambda: p.poll() is not None), "el lanzador no termino")
-        self.assertEqual(p.returncode, 0)
-        self.assertTrue(self.esperar(lambda: not self.vivo(pid)), "Chromium sigue abierto")
+
+    def test_system_y_dev_mantienen_chromium(self):
+        p, pid = self.arrancar()
+        for modo in ("system", "dev"):
+            self.post("/api/modo", b'{"modo": "%s"}' % modo.encode())
+            time.sleep(1)
+            self.assertTrue(self.vivo(pid), modo)
+            self.assertIsNone(p.poll(), modo)
+
+    def test_escritorio_y_gaming_cierran_chromium(self):
+        for modo in ("escritorio", "gaming"):
+            server.ESTADO["modo"] = "selector"
+            os.path.exists(self.pidfile) and os.remove(self.pidfile)
+            p, pid = self.arrancar()
+            self.post("/api/modo", b'{"modo": "%s"}' % modo.encode())
+            self.assertTrue(self.esperar(lambda: p.poll() is not None), "el lanzador no termino (%s)" % modo)
+            self.assertEqual(p.returncode, 0)
+            self.assertTrue(self.esperar(lambda: not self.vivo(pid)), "Chromium sigue abierto (%s)" % modo)
+
+    def test_volver_al_selector_guarda_la_captura_y_abre_chromium(self):
+        grim = os.path.join(self.d, "grim")
+        with open(grim, "w") as f:                          # un grim de mentira que escribe un PNG minimo
+            f.write("#!/bin/sh\nprintf '\\211PNG\\r\\n\\032\\n0000' > \"$1\"\n")
+        os.chmod(grim, 0o755)
+        server.ESTADO["modo"] = "gaming"
+        env = dict(os.environ, PATH=self.d + os.pathsep + os.environ["PATH"], PIKER_PORT=str(self.port), TMPDIR=self.d)
+        p = subprocess.Popen(["bash", os.path.join(ROOT, "bin", "piker-selector")], env=env, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: p.poll() is None and p.kill())
+        self.assertTrue(self.esperar(lambda: os.path.exists(self.pidfile)), "no abrio Chromium")
+        self.assertEqual(server.ESTADO["modo"], "selector")
+        self.assertEqual(server.CAPTURA["tipo"], "image/png")
+        pid = int(open(self.pidfile).read())
+        self.post("/api/modo", b'{"modo": "escritorio"}')   # y elegir de nuevo el escritorio lo cierra
+        self.assertTrue(self.esperar(lambda: p.poll() is not None), "no termino")
+        self.assertTrue(self.esperar(lambda: not self.vivo(pid)))
 
     def test_si_la_pagina_falla_no_tapa_el_escritorio(self):
         p = self.lanzar(max_s="2")

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Volver al selector de PIker
+Comment=Cambiar a System Zone, Modo Dev, Escritorio o Gaming Mode
+Exec=/opt/piker/bin/piker-selector
+Icon=system-log-out
+Categories=System;Utility;
+Terminal=false

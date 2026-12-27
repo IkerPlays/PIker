@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# Muestra la pantalla de arranque de PIker en pantalla completa y, cuando termina,
-# cierra Chromium para que quede el escritorio normal de Raspberry Pi OS.
+# Lanzador de la pantalla de PIker (Chromium a pantalla completa).
+#   piker-pantalla                      al arrancar: bienvenida y luego el selector de modos
+#   piker-pantalla --selector [desde]   solo el selector (desde = escritorio o gaming, para la animacion de vuelta)
+# Chromium se queda abierto en System Zone y en Modo Dev; al elegir Escritorio o Gaming se cierra y queda el escritorio.
 set -u
 PUERTO="${PIKER_PORT:-8080}"
 BASE="http://127.0.0.1:${PUERTO}"
-MAX="${PIKER_MAX_SEGUNDOS:-40}"                              # seguridad: si la pagina falla, no se queda tapando el escritorio
+MAX="${PIKER_MAX_SEGUNDOS:-40}"                              # seguridad: si la bienvenida falla, no se queda tapando el escritorio
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+URL="$BASE/"
+SOLO_SELECTOR=0
+if [ "${1:-}" = "--selector" ]; then
+  SOLO_SELECTOR=1
+  DESDE="${2:-}"
+  case "$DESDE" in escritorio|gaming) URL="$BASE/selector?desde=$DESDE" ;; *) URL="$BASE/selector" ;; esac
+fi
 for i in $(seq 1 60); do                                     # espera hasta 30 s a que el servidor responda
   curl -fs -o /dev/null "$BASE/api/arranque" && break
   sleep 0.5
@@ -13,13 +23,22 @@ NAV="$(command -v chromium-browser || command -v chromium || true)"
 [ -n "$NAV" ] || { echo "No encuentro Chromium (sudo apt install chromium-browser)" >&2; exit 1; }
 PERFIL="$(mktemp -d)"
 "$NAV" --kiosk --user-data-dir="$PERFIL" --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
-  --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 "$BASE/" &
+  --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 "$URL" &
 PID=$!
 cerrar() { kill "$PID" 2>/dev/null; sleep 0.5; kill -9 "$PID" 2>/dev/null; rm -rf "$PERFIL"; }
 trap cerrar EXIT
-for i in $(seq 1 $((MAX * 4))); do
+MODO=""
+t=0
+while true; do
   kill -0 "$PID" 2>/dev/null || exit 0                       # la cerraron a mano
-  if curl -fs "$BASE/api/arranque" | grep -q '"listo": true'; then break; fi
+  MODO="$(curl -fs "$BASE/api/modo" | sed -n 's/.*"modo": *"\([a-z]*\)".*/\1/p')"
+  case "$MODO" in
+    escritorio|gaming) break ;;                              # eligio un escritorio: se cierra Chromium
+    arranque) t=$((t + 1)); [ "$SOLO_SELECTOR" = 0 ] && [ "$t" -gt $((MAX * 4)) ] && exit 0 ;;   # la bienvenida no termino: se deja el escritorio
+  esac
   sleep 0.25
 done
-exit 0                                                       # el trap cierra Chromium: aparece el escritorio
+cerrar
+trap - EXIT
+"$AQUI/piker-modo" "$MODO" >/dev/null 2>&1 || true            # fondo de pantalla y demas del modo elegido
+exit 0                                                       # queda el escritorio

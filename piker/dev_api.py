@@ -1,16 +1,20 @@
-"""Rutas del modo Dev. Si [dev] enabled no esta en true, todas responden 403."""
+"""Rutas del modo Dev. Responden 403 salvo que [dev] enabled sea true o se haya entrado desde el selector en «Modo Dev»."""
 from . import config, dev
-from .server import ROUTES, ApiError, route
+from .server import ESTADO, ROUTES, ApiError, route
+
+
+def _habilitado(req):
+    return config.get_bool(req.cfg(), "dev", "enabled") or ESTADO.get("modo") == "dev"
 
 
 def _activo(req):
-    if not config.get_bool(req.cfg(), "dev", "enabled"):
-        raise ApiError(403, "el modo Dev esta desactivado: pon enabled = true en la seccion [dev] de piker.conf")
+    if not _habilitado(req):
+        raise ApiError(403, "el modo Dev esta desactivado: entra desde el selector en «Modo Dev» o pon enabled = true en [dev] de piker.conf")
 
 
 @route("GET", "/api/dev")
 def estado(req):
-    return 200, {"activo": config.get_bool(req.cfg(), "dev", "enabled")}
+    return 200, {"activo": _habilitado(req)}
 
 
 @route("GET", "/api/dev/rutas")

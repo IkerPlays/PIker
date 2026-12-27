@@ -19,6 +19,13 @@
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.4" fill="currentColor"/></symbol>
   <symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-alarma" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4l3 2M4 5l3-2M20 5l-3-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<svg width="0" height="0" aria-hidden="true">
+  <filter id="distorsion" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence id="ruido" type="fractalNoise" baseFrequency="0.004 0.06" numOctaves="2" seed="3" result="r"/>
+    <feDisplacementMap id="desplaza" in="SourceGraphic" in2="r" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
 </svg>
 <div class="app">
   <nav class="rail" id="rail" aria-label="Secciones"></nav>

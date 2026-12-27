@@ -12,7 +12,8 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"
 if [ "${1:-}" = "--quitar" ]; then
   for s in "${SERVICIOS[@]}"; do systemctl disable --now "$s.service" 2>/dev/null || true; rm -f "/etc/systemd/system/$s.service"; done
   systemctl daemon-reload
-  rm -f /etc/xdg/autostart/piker-pantalla.desktop /usr/share/applications/piker-panel.desktop
+  rm -f /etc/xdg/autostart/piker-pantalla.desktop /usr/share/applications/piker-panel.desktop /usr/share/applications/piker-selector.desktop
+  [ -n "$USUARIO" ] && rm -f "/home/$USUARIO/Desktop/piker-selector.desktop" || true
   rm -rf "$DESTINO"
   echo "PIker desinstalado. Se conservan /etc/piker y /var/lib/piker (tu configuracion y tus datos)."
   exit 0
@@ -20,7 +21,7 @@ fi
 
 echo "==> Paquetes"
 apt-get update -qq
-apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl network-manager bluez curl git
+apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl network-manager bluez curl git grim scrot
 command -v chromium-browser >/dev/null || command -v chromium >/dev/null || apt-get install -y chromium-browser || apt-get install -y chromium
 
 echo "==> Archivos en $DESTINO"
@@ -45,6 +46,11 @@ for s in "${SERVICIOS[@]}"; do systemctl enable --now "$s.service" || echo "Avis
 echo "==> Escritorio"
 install -Dm644 "$AQUI/config/piker-pantalla.desktop" /etc/xdg/autostart/piker-pantalla.desktop
 install -Dm644 "$AQUI/config/piker-panel.desktop" /usr/share/applications/piker-panel.desktop
+install -Dm644 "$AQUI/config/piker-selector.desktop" /usr/share/applications/piker-selector.desktop
+if [ -n "$USUARIO" ] && [ -d "/home/$USUARIO/Desktop" ]; then       # acceso directo «Volver al selector» en el escritorio
+  install -m755 -o "$USUARIO" "$AQUI/config/piker-selector.desktop" "/home/$USUARIO/Desktop/piker-selector.desktop"
+  sudo -u "$USUARIO" gio set "/home/$USUARIO/Desktop/piker-selector.desktop" metadata::trusted true 2>/dev/null || true
+fi
 
 echo
 echo "Listo. Reinicia la Pi para ver la pantalla de arranque:  sudo reboot"

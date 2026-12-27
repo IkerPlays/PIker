@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Ajusta el escritorio al modo elegido: en Gaming Mode pone el fondo de juegos; en Escritorio devuelve el fondo de siempre.
+set -u
+MODO="${1:-}"
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+ESTADO="${PIKER_STATE_DIR:-$HOME/.local/state/piker}"
+mkdir -p "$ESTADO"
+GUARDADO="$ESTADO/fondo-original"
+FONDO_GAMING="$AQUI/../web/assets/gaming-fondo.png"
+actual() { grep -h '^wallpaper=' "$HOME"/.config/pcmanfm/*/desktop-items-*.conf 2>/dev/null | head -1 | cut -d= -f2-; }
+poner() { command -v pcmanfm >/dev/null && pcmanfm --set-wallpaper "$1" --wallpaper-mode=fit; }
+case "$MODO" in
+  gaming)
+    [ -f "$FONDO_GAMING" ] || exit 0                           # sin imagen de fondo no hay nada que cambiar
+    [ -s "$GUARDADO" ] || actual > "$GUARDADO"                 # guarda el fondo de siempre para devolverlo luego
+    poner "$FONDO_GAMING" ;;
+  escritorio)
+    [ -s "$GUARDADO" ] && poner "$(cat "$GUARDADO")" ;;
+esac
+exit 0

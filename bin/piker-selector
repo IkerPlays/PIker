@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# «Volver al selector»: guarda una captura del escritorio (para la animacion de distorsion y apagado) y abre el selector de modos.
+set -u
+PUERTO="${PIKER_PORT:-8080}"
+BASE="http://127.0.0.1:${PUERTO}"
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+curl -fs -o /dev/null "$BASE/api/arranque" || { echo "El servidor de PIker no responde (systemctl status piker)" >&2; exit 1; }
+ANTES="$(curl -fs "$BASE/api/modo" | sed -n 's/.*"modo": *"\([a-z]*\)".*/\1/p')"
+[ "$ANTES" = "gaming" ] || ANTES="escritorio"
+IMG="$(mktemp --suffix=.png)"
+trap 'rm -f "$IMG"' EXIT
+(grim "$IMG" || scrot -o "$IMG" || import -window root "$IMG" || gnome-screenshot -f "$IMG") >/dev/null 2>&1   # Wayland (grim) o X11
+if [ -s "$IMG" ]; then
+  curl -fs -X POST -H "X-Piker: 1" -H "Content-Type: application/octet-stream" --data-binary @"$IMG" "$BASE/api/captura" >/dev/null || true
+fi
+curl -fs -X POST -H "X-Piker: 1" -H "Content-Type: application/json" -d '{"modo":"selector"}' "$BASE/api/modo" >/dev/null || exit 1
+exec "$AQUI/piker-pantalla" --selector "$ANTES"
