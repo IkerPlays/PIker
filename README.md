@@ -19,7 +19,7 @@ Después de la bienvenida eliges a dónde ir:
 | **System Zone** | El panel de PIker a pantalla completa (sistema, ambiente, audio, Wi-Fi, Bluetooth, alarmas...). |
 | **Modo Dev** | El mismo panel con la pestaña Dev: consola, servicios, registros y depuración. Entrar desde aquí activa el modo Dev sin tocar `piker.conf`. |
 | **Escritorio** | El escritorio normal de Raspberry Pi OS, sin nada más. |
-| **Gaming Mode** | El escritorio con fondo de juegos. Las aplicaciones de juegos se preparan aparte. |
+| **Gaming Mode** | El escritorio con fondo de juegos. El fondo es `web/assets/gaming-fondo.png` (se regenera con `python3 tools/gen_fondo_gaming.py`) y en el escritorio aparecen los accesos a los juegos instalados. Al volver al Escritorio se quita el fondo y esos accesos. |
 
 **Cambiar de modo.** En System Zone y en Modo Dev hay un botón **Salir** al final de la barra lateral: el panel se distorsiona, se apaga suave y vuelve el selector. En el Escritorio y en Gaming hay un acceso **«Volver al selector de PIker»** (en el escritorio y en el menú): hace una captura de la pantalla, que se distorsiona y se apaga suave dejando ver el selector. La captura se borra en cuanto eliges otro modo. Si el sistema no tiene `grim` o `scrot`, la vuelta se hace sin la animación de la captura.
 
@@ -119,6 +119,10 @@ Con `?rapido=1` en la dirección, los tiempos se acortan (para pruebas).
 Probado con tests automáticos (274) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
 
 **Todavía no se ha probado en una Raspberry Pi real**, ni con la pantalla táctil, la OLED, el BME280, el lector de tarjetas o el adaptador de audio reales. Tampoco el selector de modos sobre un escritorio real: la captura de pantalla (`grim` en Wayland, `scrot` en X11), el cambio de fondo con `pcmanfm` y el cierre de Chromium. Lo más probable que haya que ajustar al tenerlos: el chip y la dirección de la OLED, la dirección del sensor, el nombre de los dispositivos de audio y que `brightnessctl` funcione con tu pantalla (muchas pantallas HDMI no permiten cambiar el brillo por software; en ese caso el modo noche solo oscurece la imagen). El salvapantallas y el teclado funcionan dentro del panel de PIker, no sobre todo el escritorio de Raspberry Pi OS.
+
+## Gaming Mode: aplicaciones
+
+`sudo /opt/piker/bin/piker-gaming-instalar` instala RetroArch, SuperTuxKart, Minetest y Moonlight (Flatpak); si una falla, las demás siguen. La pestaña **Juegos** del panel muestra qué está instalado. **Steam no corre de forma nativa en la Pi 5** (es ARM): para jugar a tu biblioteca usa Moonlight desde un PC con Sunshine o GeForce, o Steam Link. RetroPie se instala aparte siguiendo su guía. Las ROMs las pones tú, solo de juegos que tengas legalmente.
 
 ## Pantalla de arranque en la Pi
 

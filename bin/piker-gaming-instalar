@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Instala las aplicaciones del Gaming Mode. Ejecutar con:  sudo /opt/piker/bin/piker-gaming-instalar
+# Cada aplicacion se instala por separado: si una falla, las demas siguen.
+set -u
+[ "$(id -u)" = 0 ] || { echo "Ejecuta con sudo: sudo $0" >&2; exit 1; }
+OK=(); FALLO=()
+apt-get update -qq || echo "Aviso: apt update fallo"
+for paquete in retroarch supertuxkart minetest; do
+  if apt-get install -y "$paquete"; then OK+=("$paquete"); else FALLO+=("$paquete"); fi
+done
+# Moonlight (para jugar los juegos de tu PC y de Steam por la red) va como Flatpak
+if ! command -v flatpak >/dev/null; then apt-get install -y flatpak || FALLO+=("flatpak"); fi
+if command -v flatpak >/dev/null; then
+  flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
+  if flatpak install -y flathub com.moonlight_stream.Moonlight; then OK+=("moonlight"); else FALLO+=("moonlight"); fi
+fi
+echo
+echo "Instalado: ${OK[*]:-nada}"
+[ "${#FALLO[@]}" -eq 0 ] || echo "No se pudo instalar: ${FALLO[*]}  (mira el mensaje de arriba)"
+echo "Steam no corre de forma nativa en la Pi 5 (ARM): usa Moonlight desde tu PC. Detalles en el README."
+echo "Los accesos directos aparecen en el escritorio al entrar en Gaming Mode."

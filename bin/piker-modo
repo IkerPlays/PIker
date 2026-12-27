@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Ajusta el escritorio al modo elegido: en Gaming Mode pone el fondo de juegos; en Escritorio devuelve el fondo de siempre.
+# Ajusta el escritorio al modo elegido.
+#   gaming:     fondo de juegos y accesos directos a las aplicaciones de juegos instaladas
+#   escritorio: devuelve el fondo de siempre y quita esos accesos
 set -u
 MODO="${1:-}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -7,14 +9,34 @@ ESTADO="${PIKER_STATE_DIR:-$HOME/.local/state/piker}"
 mkdir -p "$ESTADO"
 GUARDADO="$ESTADO/fondo-original"
 FONDO_GAMING="$AQUI/../web/assets/gaming-fondo.png"
+ESCRITORIO="${PIKER_DESKTOP_DIR:-$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")}"
+PREFIJO="piker-juego-"
+DESKTOPS=(retroarch.desktop com.moonlight_stream.Moonlight.desktop steam.desktop steamlink.desktop supertuxkart.desktop net.minetest.Minetest.desktop org.luanti.luanti.desktop)
+BUSCAR=(/usr/share/applications /var/lib/flatpak/exports/share/applications "$HOME/.local/share/flatpak/exports/share/applications")
 actual() { grep -h '^wallpaper=' "$HOME"/.config/pcmanfm/*/desktop-items-*.conf 2>/dev/null | head -1 | cut -d= -f2-; }
 poner() { command -v pcmanfm >/dev/null && pcmanfm --set-wallpaper "$1" --wallpaper-mode=fit; }
+poner_accesos() {
+  mkdir -p "$ESCRITORIO"
+  for d in "${DESKTOPS[@]}"; do
+    for carpeta in "${BUSCAR[@]}"; do
+      if [ -f "$carpeta/$d" ]; then
+        cp "$carpeta/$d" "$ESCRITORIO/$PREFIJO$d" && chmod +x "$ESCRITORIO/$PREFIJO$d"
+        gio set "$ESCRITORIO/$PREFIJO$d" metadata::trusted true 2>/dev/null || true
+        break
+      fi
+    done
+  done
+}
+quitar_accesos() { rm -f "$ESCRITORIO/$PREFIJO"*.desktop; }
 case "$MODO" in
   gaming)
-    [ -f "$FONDO_GAMING" ] || exit 0                           # sin imagen de fondo no hay nada que cambiar
-    [ -s "$GUARDADO" ] || actual > "$GUARDADO"                 # guarda el fondo de siempre para devolverlo luego
-    poner "$FONDO_GAMING" ;;
+    if [ -f "$FONDO_GAMING" ]; then
+      [ -s "$GUARDADO" ] || actual > "$GUARDADO"               # guarda el fondo de siempre para devolverlo luego
+      poner "$FONDO_GAMING"
+    fi
+    poner_accesos ;;
   escritorio)
-    [ -s "$GUARDADO" ] && poner "$(cat "$GUARDADO")" ;;
+    [ -s "$GUARDADO" ] && poner "$(cat "$GUARDADO")"
+    quitar_accesos ;;
 esac
 exit 0
