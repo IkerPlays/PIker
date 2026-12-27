@@ -329,3 +329,113 @@ class Rutas(test_api.Api):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WifiAvanzado(unittest.TestCase):
+    def setUp(self):
+        self.vistos = []
+
+    def run_(self, cmd, **k):
+        self.vistos.append(cmd)
+        if cmd[:3] == ["nmcli", "-t", "-f"] and "NAME,TYPE" in cmd:
+            return R(0, "MiCasa:802-11-wireless\nEthernet:802-3-ethernet\n")
+        if "DEVICE,TYPE" in cmd:
+            return R(0, "eth0:ethernet\nwlan0:wifi\nlo:loopback\n")
+        if "show" in cmd and "wlan0" in cmd:
+            return R(0, "GENERAL.HWADDR:DC\\:A6\\:32\\:00\\:11\\:22\nGENERAL.CONNECTION:MiCasa\nIP4.ADDRESS[1]:192.168.1.40/24\nIP4.GATEWAY:192.168.1.1\nIP4.DNS[1]:1.1.1.1\nIP4.DNS[2]:8.8.8.8\n")
+        if cmd[:3] == ["nmcli", "radio", "wifi"] and len(cmd) == 3:
+            return R(0, "enabled\n")
+        if cmd[0] == "iw":
+            return R(0, "global\ncountry ES: DFS-ETSI\n")
+        return R(0)
+
+    def test_detalles(self):
+        d = wifi.detalles(self.run_)
+        self.assertEqual((d["dispositivo"], d["mac"], d["ip"], d["puerta"], d["dns"]), ("wlan0", "DC:A6:32:00:11:22", "192.168.1.40/24", "192.168.1.1", ["1.1.1.1", "8.8.8.8"]))
+        self.assertTrue(wifi.radio(self.run_))
+        self.assertEqual(wifi.pais(self.run_), "ES")
+
+    def test_ip_manual_valida(self):
+        ok, _ = wifi.configurar_ip("MiCasa", "manual", "192.168.1.50", 24, "192.168.1.1", ["1.1.1.1"], self.run_)
+        self.assertTrue(ok)
+        mod = [c for c in self.vistos if "modify" in c][0]
+        self.assertIn("192.168.1.50/24", mod)
+        self.assertIn("manual", mod)
+        self.assertTrue(any(c[:4] == ["nmcli", "connection", "up", "id"] for c in self.vistos))
+
+    def test_ip_rechaza_lo_raro(self):
+        base = ("MiCasa", "manual")
+        casos = [("999.1.1.1", 24, "192.168.1.1", []), ("192.168.1.50", 24, "10.0.0.1", []), ("192.168.1.50", 33, "192.168.1.1", []),
+                 ("192.168.1.50", True, "192.168.1.1", []), ("192.168.1.50", 24, "192.168.1.1", ["no-ip"]), ("192.168.1.50", 24, "192.168.1.1", ["1.1.1.1"] * 4),
+                 ("192.168.1.50; reboot", 24, "192.168.1.1", []), (None, 24, "192.168.1.1", [])]
+        for ip, pre, gw, dns in casos:
+            self.vistos.clear()
+            self.assertFalse(wifi.configurar_ip(*base, ip, pre, gw, dns, self.run_)[0], (ip, pre, gw, dns))
+            self.assertFalse([c for c in self.vistos if "modify" in c])
+        self.assertFalse(wifi.configurar_ip("Ethernet", "auto", run=self.run_)[0])        # solo redes Wi-Fi guardadas
+        self.assertFalse(wifi.configurar_ip("MiCasa", "raro", run=self.run_)[0])
+
+    def test_ip_auto(self):
+        self.assertTrue(wifi.configurar_ip("MiCasa", "auto", run=self.run_)[0])
+        self.assertIn("auto", [c for c in self.vistos if "modify" in c][0])
+
+    def test_autoconectar_oculta_pais_radio(self):
+        self.assertTrue(wifi.autoconectar("MiCasa", False, self.run_)[0])
+        self.assertIn("no", [c for c in self.vistos if "connection.autoconnect" in c][0])
+        self.assertFalse(wifi.autoconectar("Otra", True, self.run_)[0])
+        self.assertTrue(wifi.conectar_oculta("Secreta", "12345678", self.run_)[0])
+        self.assertIn("hidden", self.vistos[-1])
+        for malo in ("es", "ESP", "E1", "", None, "ES; reboot"):
+            self.assertFalse(wifi.poner_pais(malo, self.run_)[0], malo)
+        self.assertTrue(wifi.poner_pais("ES", self.run_)[0])
+        self.assertEqual(self.vistos[-1], ["raspi-config", "nonint", "do_wifi_country", "ES"])
+        self.assertTrue(wifi.poner_radio(False, self.run_)[0])
+        self.assertEqual(self.vistos[-1], ["nmcli", "radio", "wifi", "off"])
+
+
+class BtAvanzado(unittest.TestCase):
+    def test_adaptador(self):
+        run = lambda cmd, **k: R(0, "Controller AA:BB\n\tAlias: PIker\n\tPowered: yes\n\tDiscoverable: no\n\tPairable: yes\n")
+        self.assertEqual(bluetooth.adaptador(run), {"nombre": "PIker", "encendido": True, "visible": False, "emparejable": True})
+        self.assertIsNone(bluetooth.adaptador(lambda *a, **k: R(1)))
+
+    def test_poner_adaptador(self):
+        vistos = []
+        run = lambda cmd, **k: vistos.append(cmd) or R(0)
+        self.assertTrue(bluetooth.poner_adaptador("visible", True, run)[0])
+        self.assertEqual(vistos[-1], ["bluetoothctl", "discoverable", "on"])
+        for c, v in (("otra", True), ("visible", "si"), (None, True), ("encendido", 1)):
+            self.assertFalse(bluetooth.poner_adaptador(c, v, run)[0], (c, v))
+
+    def test_nombre(self):
+        run = lambda cmd, **k: R(0)
+        self.assertTrue(bluetooth.poner_nombre("PIker de Iker", run)[0])
+        for n in ("", "x" * 33, "-h", "a\nb", None):
+            self.assertFalse(bluetooth.poner_nombre(n, run)[0], n)
+
+    def test_pin(self):
+        vistos = []
+
+        def run(cmd, **k):
+            vistos.append(k.get("input"))
+            return R(0, "Pairing successful\n")
+        self.assertTrue(bluetooth.emparejar_con_pin("AA:BB:CC:DD:EE:01", "1234", run)[0])
+        self.assertIn("\n1234\n", vistos[0])
+        for pin in ("12", "1234567", "12a4", "", None, "1234\nquit"):
+            self.assertFalse(bluetooth.emparejar_con_pin("AA:BB:CC:DD:EE:01", pin, run)[0], pin)
+        self.assertFalse(bluetooth.emparejar_con_pin("--x", "1234", run)[0])
+        self.assertFalse(bluetooth.emparejar_con_pin("AA:BB:CC:DD:EE:01", "1234", lambda *a, **k: R(0, "Failed to pair"))[0])
+
+    def test_confianza(self):
+        vistos = []
+        run = lambda cmd, **k: vistos.append(cmd[1]) or R(0)
+        bluetooth.confianza("AA:BB:CC:DD:EE:01", False, run)
+        self.assertEqual(vistos, ["untrust"])
+
+
+class RutasAvanzadas(test_api.Api):
+    def test_validan_antes_de_ejecutar(self):
+        for ruta, cuerpo in (("/api/wifi/radio", {"activo": "si"}), ("/api/wifi/ip", {"ssid": "x", "modo": "manual"}), ("/api/wifi/autoconectar", {"ssid": "x", "valor": 1}),
+                             ("/api/wifi/oculta", {"ssid": "-x"}), ("/api/wifi/pais", {"pais": "espana"}), ("/api/bluetooth/adaptador", {"clave": "x", "valor": True}),
+                             ("/api/bluetooth/nombre", {"nombre": ""}), ("/api/bluetooth/confianza", {"mac": "--x", "valor": True}), ("/api/bluetooth/emparejar-pin", {"mac": "--x", "pin": "1234"})):
+            self.assertEqual(self.post(ruta, cuerpo)[0], 400, ruta)

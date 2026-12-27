@@ -107,3 +107,125 @@ def olvidar(ssid, run=subprocess.run):
         return False, "esa red no esta guardada"
     rc, out, err = _run(["nmcli", "connection", "delete", "id", ssid], run, timeout=15)
     return rc == 0, "" if rc == 0 else (err or out).strip()[:200]
+
+
+# ---------------- ajustes avanzados ----------------
+import ipaddress
+
+PAIS = re.compile(r"^[A-Z]{2}$")
+
+
+def dispositivo(run=subprocess.run):
+    """Nombre de la interfaz Wi-Fi (wlan0...) o None."""
+    rc, out, _ = _run(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"], run, timeout=10)
+    if rc != 0:
+        return None
+    for l in out.splitlines():
+        f = campos(l)
+        if len(f) >= 2 and f[1] == "wifi":
+            return f[0]
+    return None
+
+
+def radio(run=subprocess.run):
+    rc, out, _ = _run(["nmcli", "radio", "wifi"], run, timeout=10)
+    return out.strip() == "enabled" if rc == 0 else None
+
+
+def poner_radio(activo, run=subprocess.run):
+    rc, out, err = _run(["nmcli", "radio", "wifi", "on" if activo else "off"], run, timeout=10)
+    return rc == 0, "" if rc == 0 else (err or out).strip()[:200]
+
+
+def detalles(run=subprocess.run):
+    """IP, puerta de enlace, DNS y MAC de la conexion Wi-Fi activa."""
+    dev = dispositivo(run)
+    if not dev:
+        return None
+    rc, out, _ = _run(["nmcli", "-t", "-f", "GENERAL.HWADDR,GENERAL.CONNECTION,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", "device", "show", dev], run, timeout=10)
+    if rc != 0:
+        return None
+    d = {"dispositivo": dev, "mac": "", "conexion": "", "ip": "", "puerta": "", "dns": []}
+    for l in out.splitlines():
+        k, _, v = l.partition(":")
+        v = v.replace("\\:", ":")
+        if k == "GENERAL.HWADDR":
+            d["mac"] = v
+        elif k == "GENERAL.CONNECTION":
+            d["conexion"] = v if v != "--" else ""
+        elif k.startswith("IP4.ADDRESS") and not d["ip"]:
+            d["ip"] = v
+        elif k == "IP4.GATEWAY":
+            d["puerta"] = v
+        elif k.startswith("IP4.DNS"):
+            d["dns"].append(v)
+    return d
+
+
+def _ip(s):
+    try:
+        return str(ipaddress.IPv4Address(s)) if isinstance(s, str) else None
+    except ValueError:
+        return None
+
+
+def configurar_ip(ssid, modo, ip=None, prefijo=24, puerta=None, dns=None, run=subprocess.run):
+    """Cambia una red guardada a DHCP (automatica) o a IP fija. Todo validado; nada pasa por shell."""
+    if not valida_ssid(ssid) or ssid not in guardadas_lista(run):
+        return False, "esa red no esta guardada"
+    if modo == "auto":
+        args = ["ipv4.method", "auto", "ipv4.addresses", "", "ipv4.gateway", "", "ipv4.dns", ""]
+    elif modo == "manual":
+        ip4, gw = _ip(ip), _ip(puerta)
+        if not ip4 or not gw:
+            return False, "la IP y la puerta de enlace deben ser direcciones IPv4 validas"
+        if isinstance(prefijo, bool) or not isinstance(prefijo, int) or not 8 <= prefijo <= 30:
+            return False, "la mascara debe estar entre /8 y /30"
+        servidores = []
+        for x in (dns or []):
+            v = _ip(x)
+            if not v:
+                return False, "un servidor DNS no es valido: %s" % str(x)[:40]
+            servidores.append(v)
+        if len(servidores) > 3:
+            return False, "como mucho 3 servidores DNS"
+        if ipaddress.IPv4Address(gw) not in ipaddress.IPv4Network("%s/%d" % (ip4, prefijo), strict=False):
+            return False, "la puerta de enlace debe estar en la misma red que la IP"
+        args = ["ipv4.method", "manual", "ipv4.addresses", "%s/%d" % (ip4, prefijo), "ipv4.gateway", gw, "ipv4.dns", ",".join(servidores)]
+    else:
+        return False, "modo debe ser auto o manual"
+    rc, out, err = _run(["nmcli", "connection", "modify", "id", ssid] + args, run, timeout=15)
+    if rc != 0:
+        return False, (err or out).strip()[:200] or "no se pudo guardar"
+    _run(["nmcli", "connection", "up", "id", ssid], run, timeout=40)          # aplicar ya (si no esta conectada, no pasa nada)
+    return True, "Guardado"
+
+
+def autoconectar(ssid, valor, run=subprocess.run):
+    if not valida_ssid(ssid) or ssid not in guardadas_lista(run):
+        return False, "esa red no esta guardada"
+    rc, out, err = _run(["nmcli", "connection", "modify", "id", ssid, "connection.autoconnect", "yes" if valor else "no"], run, timeout=10)
+    return rc == 0, "" if rc == 0 else (err or out).strip()[:200]
+
+
+def conectar_oculta(ssid, clave, run=subprocess.run):
+    if not valida_ssid(ssid):
+        return False, "nombre de red no valido"
+    if not valida_clave(clave):
+        return False, "la contraseña debe tener entre 8 y 63 caracteres"
+    rc, out, err = _run(["nmcli", "--ask", "device", "wifi", "connect", ssid, "hidden", "yes"], run, timeout=60, entrada=(clave + "\n") if clave else "\n")
+    return rc == 0, ("Conectada a %s" % ssid) if rc == 0 else ((err or out).strip()[:200] or "no se pudo conectar")
+
+
+def pais(run=subprocess.run):
+    rc, out, _ = _run(["iw", "reg", "get"], run, timeout=10)
+    m = re.search(r"country ([A-Z]{2}|00)", out) if rc == 0 else None
+    return m.group(1) if m else None
+
+
+def poner_pais(codigo, run=subprocess.run):
+    """El pais regulatorio decide que canales Wi-Fi se pueden usar. Solo dos letras mayusculas."""
+    if not isinstance(codigo, str) or not PAIS.match(codigo):
+        return False, "el pais debe ser un codigo de 2 letras, por ejemplo ES"
+    rc, out, err = _run(["raspi-config", "nonint", "do_wifi_country", codigo], run, timeout=20)
+    return rc == 0, "" if rc == 0 else (err or out).strip()[:200] or "no se pudo cambiar el pais"

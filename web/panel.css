@@ -105,3 +105,6 @@ body.con-saver .app { visibility: hidden; }
 .son-texto { font-size: clamp(32px, 8vmin, 72px); font-weight: 600; padding: 0 24px; }
 .sonando .fila { justify-content: center; }
 @keyframes son-pulso { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+.avanzado { margin-top: 18px; border: 1px solid var(--borde); border-radius: 16px; padding: 4px 16px 12px; background: var(--tarjeta); }
+.avanzado summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+select.campo { min-width: 180px; }

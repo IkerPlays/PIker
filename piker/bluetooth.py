@@ -89,3 +89,70 @@ def desconectar(mac, run=subprocess.run):
 
 def olvidar(mac, run=subprocess.run):
     return _accion("remove", mac, run, 15)
+
+
+# ---------------- pasos extra y ajustes avanzados ----------------
+
+def adaptador(run=subprocess.run):
+    """Estado del adaptador Bluetooth de la Pi."""
+    rc, out, err = _run(["bluetoothctl", "show"], run, 8)
+    if rc != 0 or not out.strip():
+        return None
+    d = {"nombre": "", "encendido": False, "visible": False, "emparejable": False}
+    for l in out.splitlines():
+        k, _, v = l.strip().partition(":")
+        v = v.strip()
+        if k == "Alias":
+            d["nombre"] = v
+        elif k == "Powered":
+            d["encendido"] = v == "yes"
+        elif k == "Discoverable":
+            d["visible"] = v == "yes"
+        elif k == "Pairable":
+            d["emparejable"] = v == "yes"
+    return d
+
+
+AJUSTES = {"encendido": "power", "visible": "discoverable", "emparejable": "pairable"}
+
+
+def poner_adaptador(clave, valor, run=subprocess.run):
+    verbo = AJUSTES.get(clave)
+    if not verbo or not isinstance(valor, bool):
+        return False, "ajuste no valido"
+    rc, out, err = _run(["bluetoothctl", verbo, "on" if valor else "off"], run, 10)
+    txt = out + err
+    ok = rc == 0 and "Failed" not in txt
+    return ok, "" if ok else (txt.strip().splitlines() or ["no se pudo"])[-1][:200]
+
+
+def poner_nombre(nombre, run=subprocess.run):
+    """Nombre con el que la Pi aparece en otros aparatos."""
+    if not isinstance(nombre, str) or not 1 <= len(nombre) <= 32 or re.search(r"[\x00-\x1f\x7f]", nombre) or nombre.startswith("-"):
+        return False, "el nombre debe tener entre 1 y 32 caracteres"
+    rc, out, err = _run(["bluetoothctl", "system-alias", nombre], run, 10)
+    return rc == 0, "" if rc == 0 else (err or out).strip()[:200]
+
+
+def confianza(mac, valor, run=subprocess.run):
+    """De confianza = se reconecta solo cuando el aparato esta cerca."""
+    return _accion("trust" if valor else "untrust", mac, run, 10)
+
+
+def emparejar_con_pin(mac, pin, run=subprocess.run):
+    """Para teclados, ratones y algunos altavoces que piden un PIN. El PIN solo admite 4-6 cifras y va por stdin, nunca por argumentos."""
+    if not valida_mac(mac):
+        return False, "direccion Bluetooth no valida"
+    if not isinstance(pin, str) or not re.fullmatch(r"\d{4,6}", pin):
+        return False, "el PIN debe tener de 4 a 6 cifras"
+    guion = "agent KeyboardOnly\ndefault-agent\npair %s\n%s\ntrust %s\nconnect %s\nquit\n" % (mac, pin, mac, mac)
+    try:
+        r = run(["bluetoothctl"], input=guion, capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        return False, "bluetoothctl no esta instalado (sudo apt install bluez)"
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)[:200]
+    txt = (r.stdout or "") + (r.stderr or "")
+    if "Pairing successful" in txt or "Connection successful" in txt:
+        return True, ""
+    return False, "No se pudo emparejar con ese PIN (prueba 0000 o 1234 si no sabes cuál es)"

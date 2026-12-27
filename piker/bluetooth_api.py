@@ -50,3 +50,46 @@ def desconectar(req):
 @route("POST", "/api/bluetooth/olvidar")
 def olvidar(req):
     return _hacer(bluetooth.olvidar, req)
+
+
+@route("GET", "/api/bluetooth/adaptador")
+def adaptador(req):
+    a = bluetooth.adaptador()
+    if a is None:
+        raise ApiError(503, "No encuentro el adaptador Bluetooth")
+    return 200, a
+
+
+@route("POST", "/api/bluetooth/adaptador")
+def poner_adaptador(req):
+    ok, msg = bluetooth.poner_adaptador(req.body.get("clave"), req.body.get("valor"))
+    if not ok:
+        raise ApiError(400, msg)
+    return 200, {"ok": True}
+
+
+@route("POST", "/api/bluetooth/nombre")
+def nombre(req):
+    ok, msg = bluetooth.poner_nombre(req.body.get("nombre"))
+    if not ok:
+        raise ApiError(400, msg)
+    return 200, {"ok": True}
+
+
+@route("POST", "/api/bluetooth/confianza")
+def confianza(req):
+    if not isinstance(req.body.get("valor"), bool):
+        raise ApiError(400, "valor debe ser true o false")
+    ok, msg = bluetooth.confianza(req.body.get("mac"), req.body["valor"])
+    if not ok:
+        raise ApiError(400, msg)
+    return 200, {"ok": True}
+
+
+@route("POST", "/api/bluetooth/emparejar-pin")
+def emparejar_pin(req):
+    ok, msg = bluetooth.emparejar_con_pin(req.body.get("mac"), req.body.get("pin"))
+    if not ok:
+        raise ApiError(400, msg)
+    _guarda_ultimo(req.body["mac"])
+    return 200, {"ok": True}
