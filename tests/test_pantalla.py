@@ -111,13 +111,52 @@ class Lanzador(unittest.TestCase):
         self.assertTrue(self.esperar(lambda: p.poll() is not None), "no termino")
         self.assertTrue(self.esperar(lambda: not self.vivo(pid)))
 
-    def test_si_la_pagina_falla_no_tapa_el_escritorio(self):
+    def test_si_la_bienvenida_falla_entra_en_modo_seguro(self):
+        """Si la bienvenida no termina, no se queda en negro ni tapa el escritorio: abre el selector con un aviso."""
+        self.falso_que_se_cae(0)                                       # Chromium de mentira que apunta a que pagina lo abren
         p = self.lanzar(max_s="2")
         self.addCleanup(lambda: p.poll() is None and p.kill())
-        self.assertTrue(self.esperar(lambda: p.poll() is not None, 8), "no salto el limite de seguridad")
+        self.assertTrue(self.esperar(lambda: server.ESTADO["modo"] == "selector", 10), "no paso al selector")
+        self.assertIsNone(p.poll())                                    # sigue abierto, con el selector
         self.assertTrue(self.esperar(lambda: os.path.exists(self.pidfile)))
-        pid = int(open(self.pidfile).read())
-        self.assertTrue(self.esperar(lambda: not self.vivo(pid)))
+        self.assertTrue(self.esperar(lambda: self.lanzamientos() >= 2), "no relanzo Chromium con el aviso")
+        self.assertIn("aviso=arranque", open(os.path.join(self.d, "args")).read())
+        self.post("/api/modo", b'{"modo": "escritorio"}')               # y desde ahi se puede ir al escritorio
+        self.assertTrue(self.esperar(lambda: p.poll() is not None))
+
+    def lanzamientos(self):
+        try:
+            return len(open(os.path.join(self.d, "args")).read().split())
+        except OSError:
+            return 0
+
+    def falso_que_se_cae(self, veces):
+        fake = os.path.join(self.d, "chromium")
+        with open(fake, "w") as f:
+            f.write("#!/bin/sh\necho \"$@\" | tr ' ' '\\n' | tail -1 >> '%s/args'\necho $$ > '%s'\n"
+                    "n=$(wc -l < '%s/args')\n[ \"$n\" -le %d ] && exit 1\nexec sleep 60\n" % (self.d, self.pidfile, self.d, veces))
+        os.chmod(fake, 0o755)
+
+    def test_si_chromium_se_cae_se_relanza(self):
+        self.falso_que_se_cae(2)                                       # se cae las dos primeras veces
+        self.post("/api/listo")
+        self.post("/api/modo", b'{"modo": "kiosko"}')
+        p = self.lanzar()
+        self.addCleanup(lambda: p.poll() is None and p.kill())
+        self.assertTrue(self.esperar(lambda: self.lanzamientos() >= 3, 10), "no lo relanzo")
+        self.assertIsNone(p.poll())
+        self.assertIn("/kiosko", open(os.path.join(self.d, "args")).read().split()[-1])
+        self.assertEqual(server.ESTADO["modo"], "kiosko")
+
+    def test_si_se_cae_siempre_vuelve_al_selector(self):
+        self.falso_que_se_cae(4)                                       # se cae las cuatro primeras: la quinta vez ya es el selector seguro
+        self.post("/api/listo")
+        self.post("/api/modo", b'{"modo": "system"}')
+        p = self.lanzar()
+        self.addCleanup(lambda: p.poll() is None and p.kill())
+        self.assertTrue(self.esperar(lambda: server.ESTADO["modo"] == "selector", 12), "no volvio al selector")
+        self.assertTrue(self.esperar(lambda: "aviso=choque" in open(os.path.join(self.d, "args")).read()))
+        self.assertIsNone(p.poll())
 
 
 if __name__ == "__main__":

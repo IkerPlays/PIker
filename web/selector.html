@@ -23,6 +23,10 @@
       <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 14L7 24l10 10M31 14l10 10-10 10M27 9l-6 30"/></svg>
       <b>Modo Dev</b><span>Consola, servicios, registros y depuración.</span>
     </button>
+    <button type="button" class="tarjeta" data-modo="kiosko">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="M24 14v10l7 4"/></svg>
+      <b>Modo Kiosko</b><span>Reloj grande, música, Pi-hole y tus widgets.</span>
+    </button>
     <button type="button" class="tarjeta" data-modo="escritorio">
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="8" width="38" height="26" rx="3"/><path d="M5 28h38M16 41h16M24 34v7"/></svg>
       <b>Escritorio</b><span>El escritorio normal de Raspberry Pi OS.</span>
@@ -33,6 +37,7 @@
     </button>
   </div>
   <p class="pista" id="pista" role="status"></p>
+  <button type="button" class="perfil-chip" id="perfil" aria-label="Cambiar de perfil" hidden></button>
 </main>
 <div class="captura" id="captura" aria-hidden="true"><img id="captura-img" alt=""></div>
 <svg class="defs" width="0" height="0" aria-hidden="true">

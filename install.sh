@@ -22,7 +22,7 @@ fi
 
 echo "==> Paquetes"
 apt-get update -qq
-apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl network-manager bluez curl git grim scrot espeak-ng pipewire-alsa
+apt-get install -y python3 python3-pil python3-smbus i2c-tools udisks2 pipewire-pulse alsa-utils brightnessctl network-manager bluez curl git grim scrot espeak-ng pipewire-alsa playerctl fswebcam
 command -v chromium-browser >/dev/null || command -v chromium >/dev/null || apt-get install -y chromium-browser || apt-get install -y chromium
 
 echo "==> Archivos en $DESTINO"
@@ -48,6 +48,7 @@ if [ -n "$USUARIO" ]; then
 [Service]
 Environment=XDG_RUNTIME_DIR=/run/user/$UID_USUARIO
 Environment=PULSE_SERVER=unix:/run/user/$UID_USUARIO/pulse/native
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$UID_USUARIO/bus
 ProtectHome=read-only
 ENDSRV
 fi

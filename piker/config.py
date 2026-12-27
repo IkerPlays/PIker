@@ -28,6 +28,9 @@ DEFAULTS = {
     ("voz", "hablar"): "true",                              # responde en voz alta
     ("voz", "segundos"): "5",                               # cuanto escucha cada vez
     ("voz", "piper_model"): "",                             # ruta a una voz de Piper; si esta vacia se usa espeak-ng
+    ("pihole", "url"): "http://127.0.0.1",                  # Pi-hole en esta misma Pi (solo se admiten direcciones locales)
+    ("pihole", "password"): "",                             # solo hace falta con Pi-hole v6 para leer las estadisticas
+    ("kiosko", "widgets"): "reloj,ambiente,musica,alarmas,pihole,sistema",
     ("oled", "height"): "64",                   # 64 o 32
     ("oled", "rotate_s"): "6",
     ("oled", "pages"): "reloj,sistema,red,wifi,bluetooth,ambiente,grafica,alarmas,salud",

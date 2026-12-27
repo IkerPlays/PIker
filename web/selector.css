@@ -2,8 +2,10 @@
 .defs { position: absolute; }
 .selector { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 3.6vmin; padding: 4vmin 6vw; }
 .titulo { font-size: clamp(26px, 6vmin, 60px); font-weight: 400; letter-spacing: .02em; text-shadow: 0 2px 30px rgba(0,0,0,.35); }
-.tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4vmin; width: min(92vw, 940px); }
-@media (min-width: 1100px) and (min-aspect-ratio: 2/1) { .tarjetas { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(94vw, 1300px); } }
+.tarjetas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2.4vmin; width: min(92vw, 980px); }
+.tarjetas .tarjeta { grid-column: span 2; }
+.tarjetas .tarjeta:nth-child(n+4) { grid-column: span 3; }          /* 3 arriba y 2 abajo, mas anchas */
+@media (min-width: 1100px) and (min-aspect-ratio: 2/1) { .tarjetas { grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(94vw, 1400px); } .tarjetas .tarjeta, .tarjetas .tarjeta:nth-child(n+4) { grid-column: span 1; } }
 .tarjeta { display: grid; justify-items: center; align-content: center; gap: 1.2vmin; padding: 3vmin 2vmin; min-height: 22vmin; text-align: center; color: var(--texto); font-family: var(--fuente);
   background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.22); border-radius: 22px; cursor: pointer;
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -19,7 +21,7 @@
 /* Entrada suave de las tarjetas */
 body.entrando .titulo, body.entrando .tarjeta { opacity: 0; transform: translateY(16px); }
 body.listo .titulo, body.listo .tarjeta { opacity: 1; transform: none; transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
-body.listo .tarjeta:nth-child(2) { transition-delay: .08s; } body.listo .tarjeta:nth-child(3) { transition-delay: .16s; } body.listo .tarjeta:nth-child(4) { transition-delay: .24s; }
+body.listo .tarjeta:nth-child(2) { transition-delay: .08s; } body.listo .tarjeta:nth-child(3) { transition-delay: .16s; } body.listo .tarjeta:nth-child(4) { transition-delay: .24s; } body.listo .tarjeta:nth-child(5) { transition-delay: .32s; }
 body.listo .tarjeta:hover, body.listo .tarjeta:focus-visible { transition-delay: 0s; }
 
 /* Eleccion: la tarjeta elegida crece y las demas se apagan */
@@ -57,3 +59,12 @@ body.apagando { background: #000; transition: background .9s ease; }
   body.apagando .selector, body.apagando .fondo, .captura.activa, .captura.activa img { animation-duration: .01s; }
   .tarjeta { transition: none; }
 }
+
+/* Perfil activo (arriba a la derecha) y aviso de modo seguro */
+.perfil-chip { position: fixed; top: 2.4vmin; right: 3vw; display: flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 44px; border-radius: 999px; color: var(--texto); font: inherit; font-size: clamp(13px, 2vmin, 17px);
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); cursor: pointer; backdrop-filter: blur(10px); }
+.perfil-chip::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--punto, #8ea2ff); }
+.perfil-chip:hover, .perfil-chip:focus-visible { border-color: #fff; outline: none; }
+body.eligiendo .perfil-chip { opacity: 0; transition: opacity .3s ease; }
+.pista.aviso { color: #ffd38a; }
+.tarjeta:focus-visible { box-shadow: 0 0 0 3px #fff, 0 10px 40px rgba(0,0,0,.28); }

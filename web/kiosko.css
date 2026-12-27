@@ -1,0 +1,31 @@
+/* Modo Kiosko: reloj grande y widgets para dejar la Pi en la mesa. Colores del perfil activo (--acento). */
+@font-face { font-family: "Starborn"; src: url("assets/Starborn.ttf") format("truetype"); font-display: swap; }
+:root { --fondo: #0b1020; --fondo2: #141b36; --tarjeta: rgba(255,255,255,.07); --borde: rgba(255,255,255,.12); --texto: #eef1ff; --suave: #9aa4c7; --acento: #8ea2ff; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: radial-gradient(120% 120% at 70% 0%, var(--fondo2), var(--fondo)); color: var(--texto); font: 16px/1.4 "Inter", "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+.kiosko { position: fixed; inset: 0; padding: 3vmin 4vw; display: grid; grid-template-rows: auto 1fr auto; gap: 2.5vmin; animation: deriva 600s ease-in-out infinite alternate; }
+@keyframes deriva { from { transform: translate(-6px, -4px); } to { transform: translate(6px, 4px); } }   /* se mueve despacito para no marcar la pantalla */
+.cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.reloj { font-family: "Starborn", system-ui, sans-serif; font-size: clamp(54px, 15vmin, 150px); line-height: 1; color: var(--texto); text-shadow: 0 0 40px color-mix(in srgb, var(--acento) 45%, transparent); }
+.fecha { font-size: clamp(14px, 3vmin, 26px); color: var(--suave); margin-top: .6vmin; }
+.fecha::first-letter { text-transform: uppercase; }
+.acciones { display: flex; gap: 10px; }
+.chip { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); font: inherit; cursor: pointer; }
+.chip:hover, .chip:focus-visible { border-color: var(--acento); outline: none; }
+.widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2vmin; align-content: start; overflow: hidden; }
+.w { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 20px; padding: 2.2vmin 2.4vmin; display: grid; gap: 4px; align-content: start; min-height: 16vmin; }
+.w h3 { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--acento); }
+.w .gran { font-size: clamp(26px, 6vmin, 52px); font-weight: 600; line-height: 1.1; }
+.w .sub { font-size: 14px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w .fila { display: flex; gap: 8px; margin-top: 6px; }
+.w button { min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--borde); background: rgba(255,255,255,.06); color: var(--texto); font: inherit; cursor: pointer; }
+.w button:hover, .w button:focus-visible { border-color: var(--acento); outline: none; }
+.w button.principal { background: var(--acento); color: #0b1020; border-color: transparent; font-weight: 600; }
+.w button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 4px; }
+.barra i { display: block; height: 100%; background: var(--acento); border-radius: 3px; transition: width .6s ease; }
+.aviso { min-height: 1.4em; font-size: 13px; color: var(--suave); text-align: center; }
+body.saliendo .kiosko { animation: apaga .7s cubic-bezier(.6,0,.3,1) forwards; }
+@keyframes apaga { 0% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: scale(1.04); filter: blur(10px); } }
+@media (prefers-reduced-motion: reduce) { .kiosko { animation: none; } body.saliendo .kiosko { animation-duration: .01s; } }

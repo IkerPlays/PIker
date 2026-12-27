@@ -8,6 +8,7 @@ import mimetypes
 import os
 import re
 import sys
+import tarfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import config, sysinfo, system, welcome
@@ -15,7 +16,7 @@ from . import config, sysinfo, system, welcome
 WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 CSP = "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 MAX_BODY = 64 * 1024
-MODOS = ("arranque", "selector", "system", "dev", "escritorio", "gaming")
+MODOS = ("arranque", "selector", "system", "dev", "kiosko", "escritorio", "gaming")
 ESTADO = {"listo": False, "modo": "arranque"}   # en memoria: vale solo para este arranque del servidor
 CAPTURA = {"datos": None, "tipo": None}          # captura del escritorio para la animacion de «volver al selector»
 MAX_CAPTURA = 8 * 1024 * 1024
@@ -51,7 +52,7 @@ def archivo_web(ruta, base=WEB):
     """Ruta absoluta de un archivo dentro de web/, o None si se sale de la carpeta o no existe."""
     if ruta in ("", "/"):
         ruta = "/boot.html"
-    if ruta in ("/panel", "/selector"):
+    if ruta in ("/panel", "/selector", "/kiosko"):
         ruta += ".html"
     if "\\" in ruta or "\x00" in ruta:
         return None
@@ -178,9 +179,62 @@ def r_copia(req):
         raise ApiError(500, "no se pudo crear la copia: %s" % e.strerror)
 
 
+def _nombre_copia(req):
+    n = req.body.get("archivo")
+    if not isinstance(n, str) or not system.NOMBRE_COPIA.fullmatch(n):
+        raise ApiError(400, "nombre de copia no válido")
+    return n
+
+
+@route("POST", "/api/sistema/copia/restaurar")
+def r_copia_restaurar(req):
+    _confirmado(req)
+    try:
+        return 200, system.restaurar_copia(req.cfg(), _nombre_copia(req))
+    except ValueError as e:
+        raise ApiError(400, str(e))
+    except (OSError, tarfile.TarError) as e:
+        raise ApiError(500, "no se pudo restaurar: %s" % (getattr(e, "strerror", None) or type(e).__name__))
+
+
+@route("POST", "/api/sistema/copia/borrar")
+def r_copia_borrar(req):
+    _confirmado(req)
+    if not system.borrar_copia(req.cfg(), _nombre_copia(req)):
+        raise ApiError(404, "no existe esa copia")
+    return 200, {"ok": True}
+
+
+@route("GET", "/api/sistema/copia/descargar")
+def r_copia_descargar(req):
+    n = req.query.get("archivo", "")
+    p = system.ruta_copia(req.cfg(), n)
+    if not p:
+        raise ApiError(404, "no existe esa copia")
+    with open(p, "rb") as f:
+        return 200, Raw(f.read(system.MAX_COPIA), "application/gzip")
+
+
+@route("GET", "/api/sistema/novedades")
+def r_novedades(req):
+    return 200, system.hay_actualizacion()
+
+
+@route("POST", "/api/sistema/volver")
+def r_volver(req):
+    _confirmado(req)
+    ok, msg = system.volver_atras(req.body.get("version"))
+    return (200 if ok else 400), {"ok": ok, "mensaje": msg}
+
+
+@route("POST", "/api/sistema/reiniciar-piker")
+def r_reiniciar_piker(req):
+    return 200, {"ok": system.reiniciar_servicio()}
+
+
 def cargar_modulos():
     """Modulos opcionales: cada uno registra sus rutas al importarse. Si uno falla, el resto sigue funcionando."""
-    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api", "wifi_api", "bluetooth_api", "alarmas_api", "salud_api", "gaming_api", "voz_api", "diagnostico_api"):
+    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api", "wifi_api", "bluetooth_api", "alarmas_api", "salud_api", "gaming_api", "voz_api", "diagnostico_api", "camara_api", "pihole_api", "musica_api", "perfiles_api"):
         try:
             __import__("piker." + nombre)
         except ImportError as e:

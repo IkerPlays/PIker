@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIker · Kiosko</title>
+<link rel="stylesheet" href="kiosko.css">
+</head>
+<body>
+<main class="kiosko" id="kiosko">
+  <header class="cab">
+    <div>
+      <div class="reloj" id="reloj" aria-live="off">--:--</div>
+      <div class="fecha" id="fecha"></div>
+    </div>
+    <div class="acciones">
+      <button type="button" class="chip" id="perfil" aria-label="Cambiar de perfil"></button>
+      <button type="button" class="chip" id="salir" aria-label="Salir al selector">Salir</button>
+    </div>
+  </header>
+  <section class="widgets" id="widgets" aria-label="Widgets"></section>
+  <p class="aviso" id="aviso" role="status"></p>
+</main>
+<script src="kiosko.js"></script>
+</body>
+</html>

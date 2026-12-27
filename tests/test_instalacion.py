@@ -34,14 +34,14 @@ class Instalacion(unittest.TestCase):
     def test_scripts_con_sintaxis_valida(self):
         if not shutil.which("bash"):
             self.skipTest("sin bash")
-        for f in ("install.sh", "bin/piker-pantalla", "bin/piker-panel", "bin/piker-selector", "bin/piker-modo", "bin/piker-gaming-instalar", "bin/piker-voz-instalar"):
+        for f in ("install.sh", "bin/piker-pantalla", "bin/piker-panel", "bin/piker-selector", "bin/piker-modo", "bin/piker-gaming-instalar", "bin/piker-voz-instalar", "bin/piker-pihole-instalar"):
             r = subprocess.run(["bash", "-n", os.path.join(RAIZ, f)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, "%s: %s" % (f, r.stderr))
             self.assertTrue(os.access(os.path.join(RAIZ, f), os.X_OK), f + " no es ejecutable")
 
     def test_instalador_copia_todo_lo_necesario(self):
         txt = open(os.path.join(RAIZ, "install.sh"), encoding="utf-8").read()
-        for s in ("SERVICIOS=(piker piker-oled piker-sensor)", "python3-smbus", "python3-pil", "udisks2", "piker-panel.desktop", "piker-selector.desktop", "do_i2c", "grim", "espeak-ng", "PULSE_SERVER", "XDG_RUNTIME_DIR"):
+        for s in ("SERVICIOS=(piker piker-oled piker-sensor)", "python3-smbus", "python3-pil", "udisks2", "piker-panel.desktop", "piker-selector.desktop", "do_i2c", "grim", "espeak-ng", "PULSE_SERVER", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "playerctl"):
             self.assertIn(s, txt)
 
     def test_el_audio_del_servicio_se_instala_y_se_quita(self):
@@ -54,7 +54,7 @@ class Instalacion(unittest.TestCase):
         from piker import server
         server.cargar_modulos()
         rutas = {k[1] for k in server.ROUTES}
-        for r in ("/api/estado", "/api/oled/estado", "/api/sensor", "/api/sd", "/api/audio", "/api/pantalla", "/api/dev", "/api/sistema/copia", "/api/modo", "/api/captura", "/api/gaming", "/api/voz", "/api/voz/ordenar"):
+        for r in ("/api/estado", "/api/oled/estado", "/api/sensor", "/api/sd", "/api/audio", "/api/pantalla", "/api/dev", "/api/sistema/copia", "/api/modo", "/api/captura", "/api/gaming", "/api/voz", "/api/voz/ordenar", "/api/camara", "/api/pihole", "/api/musica", "/api/perfiles", "/api/kiosko", "/api/sistema/novedades", "/api/sistema/copia/restaurar"):
             self.assertIn(r, rutas)
 
 

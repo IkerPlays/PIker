@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pi-hole: bloqueador de anuncios para toda la red. Descarga el instalador OFICIAL y te lo deja para que lo revises;
+# no lo ejecuta a ciegas. Despues lo lanzas tu (es interactivo: te pregunta cosas).
+#   sudo /opt/piker/bin/piker-pihole-instalar
+set -u
+[ "$(id -u)" = 0 ] || { echo "Ejecuta con sudo: sudo $0" >&2; exit 1; }
+if command -v pihole >/dev/null; then echo "Pi-hole ya esta instalado."; exit 0; fi
+DESTINO=/root/pihole-install.sh
+curl -fsSL https://install.pi-hole.net -o "$DESTINO" || { echo "No pude descargar el instalador (hace falta internet)."; exit 1; }
+chmod 600 "$DESTINO"
+cat <<MSG
+Instalador oficial descargado en $DESTINO.
+1) Revisalo:   less $DESTINO
+2) Ejecutalo:  sudo bash $DESTINO   (te hace unas preguntas; elige la red de esta Pi y deja el panel web activado)
+3) Pon una IP fija a esta Pi y usa esa IP como DNS en tu router.
+Pi-hole usa el puerto 80; PIker usa el 8080, asi que no chocan.
+Si tienes Pi-hole v6, pon su contrasena en la seccion [pihole] de /etc/piker/piker.conf para ver las estadisticas en PIker.
+MSG

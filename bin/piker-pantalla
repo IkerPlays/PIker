@@ -2,7 +2,7 @@
 # Lanzador de la pantalla de PIker (Chromium a pantalla completa).
 #   piker-pantalla                      al arrancar: bienvenida y luego el selector de modos
 #   piker-pantalla --selector [desde]   solo el selector (desde = escritorio o gaming, para la animacion de vuelta)
-# Chromium se queda abierto en System Zone y en Modo Dev; al elegir Escritorio o Gaming se cierra y queda el escritorio.
+# Chromium se queda abierto en System Zone, Modo Dev y Modo Kiosko; al elegir Escritorio o Gaming se cierra y queda el escritorio.
 set -u
 PUERTO="${PIKER_PORT:-8080}"
 BASE="http://127.0.0.1:${PUERTO}"
@@ -22,19 +22,48 @@ done
 NAV="$(command -v chromium-browser || command -v chromium || true)"
 [ -n "$NAV" ] || { echo "No encuentro Chromium (sudo apt install chromium-browser)" >&2; exit 1; }
 PERFIL="$(mktemp -d)"
-"$NAV" --kiosk --user-data-dir="$PERFIL" --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
-  --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 "$URL" &
-PID=$!
-cerrar() { kill "$PID" 2>/dev/null; sleep 0.5; kill -9 "$PID" 2>/dev/null; rm -rf "$PERFIL"; }
+PID=""
+lanzar() {                                                   # abre Chromium en la pagina que se pida
+  "$NAV" --kiosk --user-data-dir="$PERFIL" --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
+    --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 "$1" &
+  PID=$!
+}
+cerrar() { [ -n "$PID" ] && { kill "$PID" 2>/dev/null; sleep 0.5; kill -9 "$PID" 2>/dev/null; }; rm -rf "$PERFIL"; }
 trap cerrar EXIT
+lanzar "$URL"
 MODO=""
 t=0
+CHOQUES=0                                                    # veces que Chromium se ha cerrado solo
+SEGURO=0                                                     # ya se ha entrado en modo seguro (solo se intenta una vez)
+modo_seguro() {                                              # algo fallo: se vuelve al selector con un aviso, sin tapar el escritorio
+  [ "$SEGURO" = 1 ] && return 1
+  SEGURO=1
+  kill "$PID" 2>/dev/null; sleep 0.5; kill -9 "$PID" 2>/dev/null
+  curl -fs -o /dev/null -X POST -H 'X-Piker: 1' -H 'Content-Type: application/json' -d '{"modo":"selector"}' "$BASE/api/modo" || true
+  SOLO_SELECTOR=1
+  lanzar "$BASE/selector?aviso=$1"
+  return 0
+}
 while true; do
-  kill -0 "$PID" 2>/dev/null || exit 0                       # la cerraron a mano
+  if ! kill -0 "$PID" 2>/dev/null; then
+    wait "$PID" 2>/dev/null; RC=$?
+    [ "$RC" = 0 ] && exit 0                                  # la cerraron a mano: se respeta
+    CHOQUES=$((CHOQUES + 1))                                 # se cayo: se vuelve a abrir en la pagina del modo actual (hasta 3 veces)
+    MODO="$(curl -fs "$BASE/api/modo" | sed -n 's/.*"modo": *"\([a-z]*\)".*/\1/p')"
+    case "$MODO" in escritorio|gaming) exit 0 ;; esac
+    if [ "$CHOQUES" -le 3 ]; then
+      case "$MODO" in system|dev) PAG="$BASE/panel" ;; kiosko) PAG="$BASE/kiosko" ;; selector) PAG="$BASE/selector" ;; *) PAG="$URL" ;; esac
+      lanzar "$PAG"
+    else
+      modo_seguro choque || exit 0
+      CHOQUES=0
+    fi
+    sleep 0.5; continue
+  fi
   MODO="$(curl -fs "$BASE/api/modo" | sed -n 's/.*"modo": *"\([a-z]*\)".*/\1/p')"
   case "$MODO" in
     escritorio|gaming) break ;;                              # eligio un escritorio: se cierra Chromium
-    arranque) t=$((t + 1)); [ "$SOLO_SELECTOR" = 0 ] && [ "$t" -gt $((MAX * 4)) ] && exit 0 ;;   # la bienvenida no termino: se deja el escritorio
+    arranque) t=$((t + 1)); if [ "$SOLO_SELECTOR" = 0 ] && [ "$t" -gt $((MAX * 4)) ]; then modo_seguro arranque || exit 0; t=0; fi ;;   # la bienvenida no termino: modo seguro
   esac
   sleep 0.25
 done
