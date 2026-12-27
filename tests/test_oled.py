@@ -248,3 +248,37 @@ class PaginaBluetooth(unittest.TestCase):
         s = service.Servicio(config.load(os.path.join(d, "c")), {"PIKER_STATE_DIR": d}, snapshot=lambda: {})
         self.assertNotIn("bluetooth", s.paginas({"bluetooth": []}))
         self.assertIn("bluetooth", s.paginas({"bluetooth": ["Altavoz"]}))
+
+
+class SinRecortes(unittest.TestCase):
+    """En la pantalla real (0,96", 128x64) nada puede quedar pegado al borde: el desplazamiento de 1 px no debe recortarlo."""
+
+    DATOS = {"temp_c": 51.3, "cpu_pct": 23, "mem": {"pct": 41}, "disk": {"pct": 38, "free_gb": 212}, "uptime_s": 93784,
+             "ip": "192.168.100.145", "host": "piker-salon-con-nombre-muy-largo", "throttled": {"now": ["undervolt"]},
+             "sensor": {"temp_c": 22.4, "hum_pct": 48.2, "pres_hpa": 1013.2},
+             "wifi": {"ssid": "MiRedDeCasaMuyLargaConNombre", "senal": 72},
+             "bluetooth": ["Auriculares JBL Tune 510BT", "Teclado K380", "Raton", "Mando"],
+             "serie": [20 + i % 5 + i / 10 for i in range(48)],
+             "proxima": {"faltan_s": 3600, "texto": "Despertador de entre semana"},
+             "salud": {"nivel": "critico", "alertas": [{"texto": "Temperatura muy alta, revisa la ventilacion"},
+                                                       {"texto": "Disco casi lleno"}, {"texto": "Tercera"}]}}
+
+    def test_ninguna_pagina_toca_el_borde(self):
+        import datetime
+        ahora = datetime.datetime(2026, 12, 27, 17, 26)
+        for alto in (64, 32):
+            for nombre in render.PAGINAS:
+                img = render.render(nombre, self.DATOS, ahora, (128, alto)).convert("L")
+                w, h = img.size
+                borde = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+                tocan = [p for p in borde if img.getpixel(p)]
+                self.assertEqual(tocan, [], "%s (%d px de alto) toca el borde: %s" % (nombre, alto, tocan[:3]))
+
+    def test_recortar_pone_puntos_suspensivos(self):
+        from PIL import Image, ImageDraw
+        d = ImageDraw.Draw(Image.new("1", (128, 64)))
+        f = render.fuente(10)
+        self.assertEqual(render.recortar(d, "hola", f, 120), "hola")
+        largo = render.recortar(d, "x" * 80, f, 60)
+        self.assertTrue(largo.endswith("..."))
+        self.assertLessEqual(render._ancho(d, largo, f), 60)

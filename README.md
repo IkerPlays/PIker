@@ -83,6 +83,8 @@ Los dos usan I2C y pueden compartir los mismos cuatro cables (la OLED en 0x3C y 
 
 Para comprobar que la Pi los ve: `sudo i2cdetect -y 1` (también en el panel, pestaña Dev → «i2c»). Debe salir `3c` (OLED) y `76` o `77` (sensor).
 Si la imagen de la OLED sale corrida 2 columnas o con basura en el borde, es un chip SH1106: pon `chip = sh1106`. Si sale del revés, `rotate = true`. Si mide 128x32, `height = 32`.
+
+La pantalla pequeña mide unos 22 x 11 mm: los textos largos (nombre de la red Wi-Fi, del aparato Bluetooth, de la alarma, avisos) se acortan con «...» y nada se pega al borde, para que el pequeño desplazamiento anti-quemado no lo recorte. Al sacarla de la caja, quita la lámina protectora transparente que cubre el cristal (lleva una pestaña verde). Si se ve muy tenue o muy brillante, cambia `[oled] contrast` (0-255, por defecto 120).
 Si el sensor da una temperatura más alta de lo real (está cerca de la Pi), usa `temp_offset = -2` (o lo que corresponda).
 
 ## Configuración
@@ -101,7 +103,7 @@ Con `?rapido=1` en la dirección, los tiempos se acortan (para pruebas).
 
 ## Qué está probado y qué no
 
-Probado con tests automáticos (250) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
+Probado con tests automáticos (252) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
 
 **Todavía no se ha probado en una Raspberry Pi real**, ni con la pantalla táctil, la OLED, el BME280, el lector de tarjetas o el adaptador de audio reales. Lo más probable que haya que ajustar al tenerlos: el chip y la dirección de la OLED, la dirección del sensor, el nombre de los dispositivos de audio y que `brightnessctl` funcione con tu pantalla (muchas pantallas HDMI no permiten cambiar el brillo por software; en ese caso el modo noche solo oscurece la imagen). El salvapantallas y el teclado funcionan dentro del panel de PIker, no sobre todo el escritorio de Raspberry Pi OS.
 

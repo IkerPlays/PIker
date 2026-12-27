@@ -123,14 +123,14 @@ def pagina_sistema(data, now, size):
     aviso = "!FUENTE FLOJA" if "undervolt" in thr else ("!CPU LIMITADA" if "throttled" in thr or "soft_temp" in thr else "")
     if H < 64:
         filas = filas[:2]
-    alto = (H - (12 if aviso and H >= 64 else 0)) // len(filas)
+    alto = (H - (15 if aviso and H >= 64 else 0)) // len(filas)
     for i, (n, pct, extra) in enumerate(filas):
         y = i * alto + 1
         texto(d, 0, y, n, f)
         barra(d, 28, y + 2, 52, 7, pct)
         texto(d, W_ - 1, y, extra or _pct(pct), f, derecha=True)
     if aviso and H >= 64:
-        texto(d, W_ // 2, H - 12, aviso, f, centro=True)
+        texto(d, W_ // 2, H - 14, aviso, f, centro=True)
     return img
 
 
@@ -141,7 +141,7 @@ def pagina_red(data, now, size):
     f, fs = fuente(12), fuente(10)
     texto(d, 0, 1, data.get("ip") or "sin red", f)
     if H >= 64:
-        texto(d, 0, 18, data.get("host") or "", fs)
+        texto(d, 0, 18, recortar(d, data.get("host") or "", fs, W_), fs)
         texto(d, 0, 32, "Encendida", fs)
         texto(d, W_ - 1, 32, fmt_uptime(data.get("uptime_s")), fs, derecha=True)
         texto(d, 0, 46, "Disco libre", fs)
@@ -171,6 +171,16 @@ def pagina_ambiente(data, now, size):
         texto(d, W_ - 2, 4, "--" if s.get("hum_pct") is None else "%.0f%%" % s["hum_pct"], fs, derecha=True)
         texto(d, W_ - 2, 18, "--" if s.get("pres_hpa") is None else "%.0f hPa" % s["pres_hpa"], fs, derecha=True)
     return img
+
+
+def recortar(d, s, f, ancho):
+    """Acorta un texto con «...» para que quepa en `ancho` px (se nota que hay mas, en vez de cortarlo a medias)."""
+    s = str(s)
+    if _ancho(d, s, f) <= ancho:
+        return s
+    while len(s) > 1 and _ancho(d, s + "...", f) > ancho:
+        s = s[:-1]
+    return s.rstrip() + "..."
 
 
 def partir(texto_largo, d, f, ancho):
@@ -224,10 +234,7 @@ def pagina_wifi(data, now, size):
         return img
     _barras_senal(d, 2, 2, w.get("senal"))
     texto(d, W_ - 2, 4, "%d%%" % w.get("senal", 0), f, derecha=True)
-    ssid = w.get("ssid", "")
-    while len(ssid) > 1 and _ancho(d, ssid, f) > W_ - 4:
-        ssid = ssid[:-1]
-    texto(d, 2, 24 if H >= 64 else 18, ssid, f)
+    texto(d, 2, 24 if H >= 64 else 18, recortar(d, w.get("ssid", ""), f, W_ - 4), f)
     if H >= 64:
         texto(d, 2, 42, data.get("ip") or "sin IP", fs)
     return img
@@ -249,9 +256,7 @@ def pagina_bluetooth(data, now, size):
         texto(d, 2, y, "Nada conectado", fs)
         return img
     for nombre in bt[: (3 if H >= 64 else 1)]:
-        while len(nombre) > 1 and _ancho(d, nombre, fs) > W_ - 4:
-            nombre = nombre[:-1]
-        texto(d, 2, y, nombre, fs)
+        texto(d, 2, y, recortar(d, nombre, fs, W_ - 4), fs)
         y += 13
     return img
 
@@ -304,10 +309,7 @@ def pagina_alarmas(data, now, size):
         return img
     f = fuente(26 if H >= 64 else 18)
     texto(d, W_ // 2, 2 if H >= 64 else 0, fmt_faltan(p["faltan_s"]), f, centro=True)
-    t = str(p.get("texto", ""))
-    while len(t) > 1 and _ancho(d, t, fs) > W_ - 4:
-        t = t[:-1]
-    texto(d, W_ // 2, H - 14, t, fs, centro=True)
+    texto(d, W_ // 2, H - 14, recortar(d, p.get("texto", ""), fs, W_ - 4), fs, centro=True)
     return img
 
 
@@ -324,10 +326,17 @@ def pagina_salud(data, now, size):
     if H >= 64:
         texto(d, 2, 0, "ATENCION" if s.get("nivel") == "critico" else "Aviso", f)
     y = 15 if H >= 64 else 2
-    for a in alertas[: (3 if H >= 64 else 1)]:
-        for l in partir(a["texto"], d, fs, W_ - 4)[:2]:
-            texto(d, 2, y, l, fs)
-            y += 11
+    cupo = max(1, (H - y) // 11)
+    lineas = []
+    for a in alertas:
+        for i, l in enumerate(partir(a["texto"], d, fs, W_ - 10)):
+            lineas.append(("- " if i == 0 else "  ") + l)
+    if len(lineas) > cupo:
+        lineas = lineas[:cupo]
+        lineas[-1] = recortar(d, lineas[-1].rstrip() + " ...", fs, W_ - 4)
+    for l in lineas:
+        texto(d, 2, y, l, fs)
+        y += 11
     return img
 
 
