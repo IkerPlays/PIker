@@ -132,3 +132,9 @@ body.saliendo { background: #000; }
 @keyframes pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .rail .salir { position: sticky; bottom: 0; background: #151a33; border: 1px solid var(--borde); }   /* siempre a la vista aunque la barra tenga que desplazarse */
 @media (max-height: 700px) { .rail button { min-height: 56px; padding: 6px 4px; } }
+.lista-diag { display: grid; gap: 10px; margin-top: 12px; }
+.diag { display: grid; gap: 4px; }
+.diag-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.diag .etq { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--borde); }
+.tarjeta .etq.diag-ok { color: #6ee7a8; } .tarjeta .etq.diag-aviso { color: #fbbf6a; } .tarjeta .etq.diag-fallo { color: #ff7b8a; }
+.lista-diag { margin-top: 12px; } .raiz-diag-boton { margin: 10px 0; }

@@ -180,7 +180,7 @@ def r_copia(req):
 
 def cargar_modulos():
     """Modulos opcionales: cada uno registra sus rutas al importarse. Si uno falla, el resto sigue funcionando."""
-    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api", "wifi_api", "bluetooth_api", "alarmas_api", "salud_api", "gaming_api", "voz_api"):
+    for nombre in ("display_api", "oled_api", "sensor_api", "sd_api", "audio_api", "dev_api", "wifi_api", "bluetooth_api", "alarmas_api", "salud_api", "gaming_api", "voz_api", "diagnostico_api"):
         try:
             __import__("piker." + nombre)
         except ImportError as e:
