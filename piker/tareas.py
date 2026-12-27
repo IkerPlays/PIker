@@ -4,7 +4,7 @@ import sys
 import threading
 import time
 
-from . import alarmas, bluetooth, config, salud, sucesos, sysinfo, system
+from . import alarmas, bluetooth, config, mqtt, salud, sucesos, sysinfo, system
 
 COPIA_CADA_S = 24 * 3600
 AVISO_CADA_S = 1800
@@ -74,6 +74,10 @@ class Tareas:
             self.t_copia = t
             self.paso_copia(cp, t)
         self.paso_bluetooth(cp)
+        try:
+            mqtt.paso(cp, self.env, t)
+        except Exception:                                         # un broker caido no debe parar las alarmas
+            pass
 
     def bucle(self):
         while not self.stop.is_set():

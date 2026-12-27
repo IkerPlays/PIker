@@ -102,3 +102,20 @@ hablar = true
 piper_model =
 # Segundos que escucha cada vez
 segundos = 5
+
+[mqtt]
+# Publica las medidas en un broker MQTT de tu red (Home Assistant, Mosquitto...). Apagado por defecto.
+enabled = false
+host =
+port = 1883
+user =
+password =
+prefix = piker
+every_s = 60
+# Avisa a Home Assistant de los sensores para que aparezcan solos
+discovery = true
+
+[pihole]
+# Pi-hole en esta misma Pi. Con Pi-hole v6 hace falta la contraseña para leer las estadísticas.
+url = http://127.0.0.1
+password =
