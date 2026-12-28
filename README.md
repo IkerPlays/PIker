@@ -2,6 +2,10 @@
 
 Sistema para Raspberry Pi 5: PC portátil con pantalla táctil. Sustituye a PiCore, rehecho desde cero.
 
+## Guía paso a paso
+
+Si es tu primera vez, sigue la guía completa en [`docs/wiki/Home.md`](docs/wiki/Home.md): preparar la microSD, montar la Pi, cablear la pantalla pequeña y el sensor (con diagrama), instalar, primer arranque, modos, funciones extra, solución de problemas, mantenimiento y glosario. Cada página termina con una comprobación antes de seguir. Para verla como wiki de GitHub: `./tools/publicar-wiki.sh` (ver el script).
+
 ## Pantalla de arranque
 
 1. Logo del estudio (Iker's Studio), debajo «Creado por: Iker Santana» y una barra de carga abajo.
