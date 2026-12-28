@@ -15,6 +15,8 @@ class TestWiki(unittest.TestCase):
         nombres = {os.path.basename(f)[:-3] for f in glob.glob(os.path.join(RAIZ, "*.md"))}
         for f in glob.glob(os.path.join(RAIZ, "*.md")):
             for destino in re.findall(r"\]\(([^)]+)\)", open(f, encoding="utf-8").read()):
+                if destino.startswith("#"):
+                    continue
                 if destino.startswith("img/"):
                     self.assertTrue(os.path.exists(os.path.join(RAIZ, destino)), (f, destino))
                 else:
