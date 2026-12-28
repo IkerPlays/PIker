@@ -17,6 +17,7 @@ Esta guía te lleva desde la caja cerrada hasta tener PIker funcionando en tu Ra
 | 0 | [Antes de empezar](00-Antes-de-empezar) | 10 min | Saber qué necesitas y tenerlo todo a mano |
 | 1 | [Preparar la microSD](01-Preparar-la-microSD) | 20 min | Una tarjeta con Raspberry Pi OS ya configurada |
 | 2 | [Montar la Pi](02-Montar-la-Pi) | 15 min | La Pi arrancando con pantalla, teclado y red |
+| 2b | [Conectar tu Windows a la Pi (SSH)](Conectar-desde-Windows) | 5 min | Escribir los comandos desde tu portátil |
 | 3 | [Conectar la pantalla pequeña](03-Conectar-la-pantalla-pequena) | 15 min | La OLED cableada y vista por la Pi (`3c`) |
 | 4 | [Conectar el sensor BME280](04-Conectar-el-sensor-BME280) | 15 min | Temperatura, humedad y presión (`76`) |
 | 5 | [Instalar PIker](05-Instalar-PIker) | 15 min | PIker instalado y sus 3 servicios en marcha |

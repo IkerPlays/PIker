@@ -46,6 +46,8 @@ Pulsa el icono de la terminal (una pantalla negra con `>_`) en la barra de arrib
 
 Copia y pega con `Ctrl+Shift+C` y `Ctrl+Shift+V`.
 
+> **¿Prefieres escribir desde tu portátil Windows?** Mira [Conectar tu Windows a la Pi (SSH)](Conectar-desde-Windows). Los comandos de la guía son los mismos.
+
 ## Paso 7. Actualiza el sistema
 
 En la terminal:
