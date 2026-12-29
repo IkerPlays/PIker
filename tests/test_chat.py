@@ -116,6 +116,8 @@ class IaConversar(unittest.TestCase):
 
 class Api(test_api.Api):
     def test_rutas_del_chat(self):
+        with open(os.environ["PIKER_CONFIG"], "w") as f:                 # un Ollama que no responde, aunque haya uno real en esta maquina
+            f.write("[voz]\nollama_url = http://127.0.0.1:1\n")
         c, r = self.post("/api/chat/nueva", {})
         self.assertEqual(c, 200)
         i = r["id"]
