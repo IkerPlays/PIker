@@ -62,9 +62,17 @@ class MpvFalso:
         elif n == "playlist-clear":
             self.props["playlist"] = []
         elif n == "loadfile":
-            self.props["playlist"].append({"filename": cmd[1]})
+            if len(cmd) > 2 and cmd[2] == "insert-next":
+                self.props["playlist"].insert(self.props["playlist-pos"] + 1, {"filename": cmd[1]})
+            else:
+                self.props["playlist"].append({"filename": cmd[1]})
+        elif n == "playlist-remove":
+            self.props["playlist"].pop(cmd[1])
+        elif n == "playlist-move":
+            x = self.props["playlist"].pop(cmd[1])
+            self.props["playlist"].insert(cmd[2] - (1 if cmd[2] > cmd[1] else 0), x)
         elif n == "playlist-play-index":
-            self.props.update({"idle-active": False, "playlist-pos": cmd[1], "media-title": os.path.basename(self.props["playlist"][cmd[1]]["filename"])})
+            self.props.update({"idle-active": False, "playlist-pos": cmd[1], "path": self.props["playlist"][cmd[1]]["filename"], "media-title": os.path.basename(self.props["playlist"][cmd[1]]["filename"])})
         elif n == "stop":
             self.props["idle-active"] = True
         return None
@@ -230,6 +238,108 @@ class Api(test_api.Api):
         self.assertEqual(self.post("/api/reproductor/accion", {"accion": "x"})[0], 400)
         self.assertEqual(self.post("/api/reproductor/accion", {"accion": "alternar"})[0], 409)      # no hay mpv sonando en las pruebas
         self.assertEqual(self.post("/api/reproductor/volumen", {"valor": 50})[0], 409)
+
+
+class ColaYLetras(unittest.TestCase):
+    def setUp(self):
+        self.d = os.path.realpath(tempfile.mkdtemp(prefix="piker-mus-"))
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
+        biblioteca_de_prueba(self.d)
+        self.cp = configparser.ConfigParser()
+        self.cp.read_dict({"musica": {"carpetas": self.d}})
+        reproductor.CACHE.update(clave=None, ts=0, pistas=[])
+        self.sock = os.path.join(tempfile.mkdtemp(prefix="piker-sock-"), "m.sock")
+        self.mpv = MpvFalso(self.sock)
+        self.addCleanup(self.mpv.cerrar)
+        self.r = reproductor.Reproductor({"PIKER_STATE_DIR": os.path.dirname(self.sock)}, which=lambda n: "/usr/bin/mpv")
+        self.r.socket = lambda: self.sock
+        reproductor.reproducir(["0/Rock/uno.mp3", "0/suelta.ogg"], 0, self.cp, None, self.r)
+
+    def nombres(self):
+        return [c["titulo"] for c in reproductor.cola(self.r)]
+
+    def test_cola_lista_y_anade_al_final_o_a_continuacion(self):
+        self.assertEqual(self.nombres(), ["uno", "suelta"])
+        reproductor.anadir(["0/Rock/Disco 2/dos_tres.flac"], False, self.cp, None, self.r)
+        self.assertEqual(self.nombres(), ["uno", "suelta", "dos tres"])
+        reproductor.quitar(2, self.r)
+        reproductor.anadir(["0/Rock/Disco 2/dos_tres.flac"], True, self.cp, None, self.r)
+        self.assertEqual(self.nombres(), ["uno", "dos tres", "suelta"])
+
+    def test_siguiente_con_varias_mantiene_el_orden(self):
+        reproductor.anadir(["0/Rock/Disco 2/dos_tres.flac", "0/Rock/uno.mp3"], True, self.cp, None, self.r)
+        self.assertEqual(self.nombres(), ["uno", "dos tres", "uno", "suelta"])
+
+    def test_si_no_suena_nada_anadir_empieza_a_reproducir(self):
+        self.mpv.props["idle-active"] = True
+        reproductor.anadir(["0/suelta.ogg"], False, self.cp, None, self.r)
+        self.assertEqual(self.nombres(), ["suelta"])
+        self.assertFalse(self.mpv.props["idle-active"])
+
+    def test_anadir_rechaza_lo_invalido(self):
+        with self.assertRaises(ValueError):
+            reproductor.anadir(["0/../etc/passwd"], False, self.cp, None, self.r)
+
+    def test_quitar_saltar_y_mover(self):
+        reproductor.anadir(["0/Rock/Disco 2/dos_tres.flac"], False, self.cp, None, self.r)
+        reproductor.mover(2, -1, self.r)
+        self.assertEqual(self.nombres(), ["uno", "dos tres", "suelta"])
+        reproductor.mover(0, 1, self.r)
+        self.assertEqual(self.nombres(), ["dos tres", "uno", "suelta"])
+        reproductor.mover(2, 1, self.r)                                      # ya es la ultima: no hace nada
+        self.assertEqual(self.nombres(), ["dos tres", "uno", "suelta"])
+        reproductor.saltar(2, self.r)
+        self.assertEqual(self.mpv.props["playlist-pos"], 2)
+        reproductor.quitar(0, self.r)
+        self.assertEqual(self.nombres(), ["uno", "suelta"])
+        for malo in (5, -1, "1", True, None):
+            with self.assertRaises(ValueError):
+                reproductor.quitar(malo, self.r)
+        with self.assertRaises(ValueError):
+            reproductor.mover(0, 2, self.r)
+
+    def test_parsear_lrc(self):
+        d = reproductor.parsear_letra("[ti:Cancion]\n[offset:500]\n[00:12.50]Hola\n[00:05.00][01:00.00]Coro\n[00:20]\n")
+        self.assertTrue(d["sincronizada"])
+        self.assertEqual([(l["t"], l["texto"]) for l in d["lineas"]], [(5.5, "Coro"), (13.0, "Hola"), (20.5, ""), (60.5, "Coro")])
+
+    def test_parsear_texto_plano(self):
+        d = reproductor.parsear_letra("\n\nprimera\n\nsegunda\n\n")
+        self.assertFalse(d["sincronizada"])
+        self.assertEqual([l["texto"] for l in d["lineas"]], ["primera", "", "segunda"])
+
+    def test_letra_junto_a_la_cancion(self):
+        with open(os.path.join(self.d, "Rock", "uno.lrc"), "w", encoding="utf-8") as f:
+            f.write("[00:01.00]Verso uno\n[00:03.00]Verso dos\n")
+        self.mpv.props["path"] = os.path.join(self.d, "Rock", "uno.mp3")
+        l = reproductor.letra_actual(self.cp, None, self.r)
+        self.assertEqual(l["letra"]["archivo"], "uno.lrc")
+        self.assertTrue(l["letra"]["sincronizada"])
+        self.assertEqual(l["letra"]["lineas"][0]["texto"], "Verso uno")
+        self.mpv.props["path"] = os.path.join(self.d, "suelta.ogg")                # sin letra
+        self.assertIsNone(reproductor.letra_actual(self.cp, None, self.r)["letra"])
+
+    def test_no_lee_letras_de_fuera_de_las_carpetas(self):
+        fuera = tempfile.mkdtemp(prefix="piker-fuera-")
+        self.addCleanup(__import__("shutil").rmtree, fuera, True)
+        for n in ("a.mp3", "a.txt"):
+            with open(os.path.join(fuera, n), "w") as f:
+                f.write("secreto")
+        self.mpv.props["path"] = os.path.join(fuera, "a.mp3")
+        self.assertIsNone(reproductor.letra_actual(self.cp, None, self.r)["letra"])
+
+    def test_enlace_de_letra_a_otro_sitio_se_ignora(self):
+        fuera = tempfile.mkdtemp(prefix="piker-fuera-")
+        self.addCleanup(__import__("shutil").rmtree, fuera, True)
+        with open(os.path.join(fuera, "s.txt"), "w") as f:
+            f.write("contrasenas")
+        os.symlink(os.path.join(fuera, "s.txt"), os.path.join(self.d, "Rock", "uno.txt"))
+        self.assertIsNone(reproductor.letra_de(os.path.join(self.d, "Rock", "uno.mp3")))
+
+    def test_letra_enorme_se_ignora(self):
+        with open(os.path.join(self.d, "Rock", "uno.txt"), "w") as f:
+            f.write("la " * 200000)
+        self.assertIsNone(reproductor.letra_de(os.path.join(self.d, "Rock", "uno.mp3")))
 
 
 if __name__ == "__main__":

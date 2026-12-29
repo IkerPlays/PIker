@@ -112,6 +112,10 @@ Solo para pruebas rápidas sin IA: `sudo /opt/piker/bin/piker-voz-instalar --sin
 3. Pulsa una canción, o **Reproducir todo** / **Aleatorio**. Usa anterior, pausa, siguiente y el volumen. Hay buscador.
 4. Cierra la ventana: sigue sonando. Para pararla, vuelve a abrir la app y pulsa **Parar**.
 
+**Cola:** en la biblioteca, **Siguiente** hace que suene justo después de la actual y **A la cola** la pone al final. La sección **Cola** deja saltar a una canción, subirla, bajarla o quitarla.
+
+**Letras:** deja un archivo con el **mismo nombre** junto a la canción (`cancion.mp3` y `cancion.lrc`, o `cancion.txt`). Con `.lrc` la letra va **sincronizada** y se resalta la línea que suena; con `.txt` se ve entera. PIker no descarga letras de internet: las pones tú.
+
 **Por voz:** «pon música», «música aleatoria», «siguiente», «anterior», «pausa», «para la música».
 
 **Otras carpetas:** en `piker.conf`, `[musica]` → `carpetas = /mnt/ssd/Música, /otra/carpeta`.

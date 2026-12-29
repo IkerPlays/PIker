@@ -90,3 +90,46 @@ def buscar(req):
         raise ApiError(409, "No hay nada sonando.")
     _hacer(reproductor.buscar, req.body.get("segundos"))
     return 200, {"ok": True}
+
+
+@route("GET", "/api/reproductor/cola")
+def cola(req):
+    return 200, {"cola": reproductor.cola()}
+
+
+@route("POST", "/api/reproductor/cola/anadir")
+def cola_anadir(req):
+    ids = req.body.get("ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        raise ApiError(400, "faltan las canciones (ids)")
+    n = _hacer(reproductor.anadir, ids, req.body.get("siguiente") is True, req.cfg())
+    return 200, {"anadidas": n}
+
+
+@route("POST", "/api/reproductor/cola/quitar")
+def cola_quitar(req):
+    if not reproductor.R.vivo():
+        raise ApiError(409, "No hay nada sonando.")
+    _hacer(reproductor.quitar, req.body.get("indice"))
+    return 200, {"ok": True}
+
+
+@route("POST", "/api/reproductor/cola/saltar")
+def cola_saltar(req):
+    if not reproductor.R.vivo():
+        raise ApiError(409, "No hay nada sonando.")
+    _hacer(reproductor.saltar, req.body.get("indice"))
+    return 200, {"ok": True}
+
+
+@route("POST", "/api/reproductor/cola/mover")
+def cola_mover(req):
+    if not reproductor.R.vivo():
+        raise ApiError(409, "No hay nada sonando.")
+    _hacer(reproductor.mover, req.body.get("indice"), req.body.get("delta"))
+    return 200, {"ok": True}
+
+
+@route("GET", "/api/reproductor/letra")
+def letra(req):
+    return 200, _hacer(reproductor.letra_actual, req.cfg())
