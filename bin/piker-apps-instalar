@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Instala aplicaciones extra (Flatpak) del catalogo de PIker: Discord (Legcord), VLC, Telegram...
+#   sudo /opt/piker/bin/piker-apps-instalar --basicas        las que vienen con PIker
+#   sudo /opt/piker/bin/piker-apps-instalar legcord vlc      las que digas (mira la lista en la pestaña Apps)
+set -u
+[ "$(id -u)" = 0 ] || { echo "Ejecuta con sudo: sudo $0 ..." >&2; exit 1; }
+AQUI="$(cd "$(dirname "$0")/.." && pwd)"
+[ $# -gt 0 ] || { echo "Uso: sudo $0 --basicas | id [id...]" >&2; exit 2; }
+PYTHONPATH="$AQUI" exec python3 -m piker.apps instalar "$@"
