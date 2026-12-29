@@ -2,7 +2,7 @@
 import datetime
 import time
 
-from .. import alarmas, audio, config, display, notas, reproductor, sysinfo, tiempo
+from .. import actualizador, alarmas, audio, config, display, notas, reproductor, sysinfo, tiempo
 from . import ordenes
 
 
@@ -36,6 +36,42 @@ class Contexto:
         if "undervolt" in thr:
             partes.append("pero la fuente de alimentación es floja")
         return ("Todo en orden: " if not thr else "Ojo: ") + ", ".join(partes) + "." if partes else "No puedo leer el estado ahora mismo."
+
+    def resumen_dia(self):
+        """«Resumen del dia»: fecha y hora, tiempo, proxima alarma, notas pendientes, ambiente y actualizaciones. Lo que no se pueda leer se salta."""
+        ahora = self.ahora()
+        saludo = "Buenos días" if ahora.hour < 13 else ("Buenas tardes" if ahora.hour < 21 else "Buenas noches")
+        partes = ["%s. Son las %d:%02d del %s %d de %s." % (saludo, ahora.hour, ahora.minute, ordenes.DIAS[ahora.weekday()], ahora.day, ordenes.MESES[ahora.month - 1])]
+        try:
+            r = tiempo.obtener(self.env)
+            if r["ok"]:
+                partes.append(self.tiempo())
+        except Exception:
+            pass
+        try:
+            p = alarmas.siguiente(self.env, ahora.timestamp(), ahora)
+            if p:
+                partes.append("Lo próximo que suena es %s, dentro de %s." % (p["texto"], ordenes.hablar_duracion(p["faltan_s"])))
+            else:
+                partes.append("No tienes alarmas ni temporizadores.")
+        except Exception:
+            pass
+        try:
+            pend = [n for n in notas.listar(self.env) if not n["hecha"]]
+            if pend:
+                partes.append("Tienes %d nota%s pendiente%s: %s." % (len(pend), "" if len(pend) == 1 else "s", "" if len(pend) == 1 else "s", "; ".join(n["texto"] for n in pend[:3])))
+        except Exception:
+            pass
+        m = self.ambiente()
+        if m and m.get("temp_c") is not None:
+            partes.append("En casa hay %d grados." % round(m["temp_c"]))
+        try:
+            n = [i for i in actualizador.leer(self.env).get("items", []) if i.get("estado") in ("pendiente", "error")]
+            if n:
+                partes.append("Hay %d actualización%s pendiente%s." % (len(n), "" if len(n) == 1 else "es", "" if len(n) == 1 else "s"))
+        except Exception:
+            pass
+        return " ".join(partes)
 
     def temporizador(self, segundos):
         alarmas.anadir_temporizador(segundos, "Voz", self.env)

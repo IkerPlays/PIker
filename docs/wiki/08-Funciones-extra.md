@@ -78,7 +78,7 @@ Solo para pruebas rápidas sin IA: `sudo /opt/piker/bin/piker-voz-instalar --sin
 3. Escribe una orden en el cuadro y pulsa **Enviar** (es la forma más segura de empezar).
 4. Para hablar, pulsa el **botón del micrófono**. Verás **«Escuchando… habla ahora.»** durante 5 segundos. Habla claro y cerca.
 
-**Órdenes de ejemplo (de la propia pestaña):** «Pon un temporizador de cinco minutos», «Despiértame a las siete y media», «Pon el brillo al cincuenta», «Activa el modo noche». También «anota comprar leche» y «qué tiempo hace».
+**Órdenes de ejemplo (de la propia pestaña):** «Pon un temporizador de cinco minutos», «Despiértame a las siete y media», «Pon el brillo al cincuenta», «Activa el modo noche». También «anota comprar leche» y «qué tiempo hace». Y **«resumen del día»** (o «qué tengo hoy»): te cuenta la fecha y la hora, el tiempo, lo próximo que va a sonar, tus notas pendientes, la temperatura de casa y si hay actualizaciones; lo que no esté disponible se salta.
 
 **Cómo saber que funciona:** escribe «pon un temporizador de un minuto» y pulsa Enviar. Debe contestar y aparecer en **Alarmas**. Para la IA, escribe una pregunta libre («¿cuántos días tiene febrero?»): debe contestar con texto. Comprueba también en terminal: `ollama list` debe mostrar `qwen2.5:1.5b`.
 

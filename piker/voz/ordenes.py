@@ -13,7 +13,7 @@ UNIDADES = {"cero": 0, "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro
             "veinticinco": 25, "veintiseis": 26, "veintisiete": 27, "veintiocho": 28, "veintinueve": 29, "treinta": 30, "cuarenta": 40,
             "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100}
 AYUDA = ("Puedo decirte la hora y la fecha, la temperatura y la humedad, poner temporizadores y alarmas, parar la alarma, "
-         "subir o bajar el volumen y el brillo, poner música, pausarla o cambiar de canción, apuntar notas («anota comprar pan»), decirte el tiempo, activar el modo noche y contarte el estado de la Pi. Para lo demás, se lo pregunto a la IA si está instalada.")
+         "subir o bajar el volumen y el brillo, poner música, pausarla o cambiar de canción, apuntar notas («anota comprar pan»), decirte el tiempo, darte el resumen del día, activar el modo noche y contarte el estado de la Pi. Para lo demás, se lo pregunto a la IA si está instalada.")
 
 
 def normalizar(texto):
@@ -176,6 +176,8 @@ def interpretar(texto):
         return {"accion": "sistema"}
     if re.search(r"\bque hora\b|\bdime la hora\b|\bla hora\b|\bhora es\b", t):
         return {"accion": "hora"}
+    if re.search(r"\bresumen\b.*\b(dia|hoy|manana)\b|\bque tengo (hoy|para hoy)\b|\bempieza(r)? el dia\b|\bdame el resumen\b|^resumen$", t):
+        return {"accion": "resumen"}
     if re.search(r"\bque dia\b|\bla fecha\b|\ba cuantos estamos\b|\bque fecha\b", t):
         return {"accion": "fecha"}
     if re.search(r"\b(apaga|apagar|reinicia|reiniciar)\b.*\b(pi|raspberry|sistema|ordenador|todo|equipo)\b", t):
@@ -198,6 +200,8 @@ def ejecutar(orden, ctx):
     ahora = ctx.ahora()
     if a == "hora":
         return "Son las %d:%02d." % (ahora.hour, ahora.minute)
+    if a == "resumen":
+        return ctx.resumen_dia()
     if a == "fecha":
         return "Hoy es %s %d de %s de %d." % (DIAS[ahora.weekday()], ahora.day, MESES[ahora.month - 1], ahora.year)
     if a == "ambiente":
