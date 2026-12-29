@@ -2,7 +2,7 @@ import glob, os, re, unittest
 
 RAIZ = os.path.join(os.path.dirname(__file__), "..", "docs", "wiki")
 PAGINAS = ["Home", "00-Antes-de-empezar", "01-Preparar-la-microSD", "02-Montar-la-Pi", "Conectar-desde-Windows", "03-Conectar-la-pantalla-pequena",
-           "04-Conectar-el-sensor-BME280", "05-Instalar-PIker", "06-Primer-arranque", "07-Los-modos", "08-Funciones-extra",
+           "04-Conectar-el-sensor-BME280", "05-Instalar-PIker", "06-Primer-arranque", "07-Los-modos", "08-Funciones-extra", "Pi-hole", "Disco-SSD",
            "Solucion-de-problemas", "10-Mantenimiento", "Glosario"]
 
 

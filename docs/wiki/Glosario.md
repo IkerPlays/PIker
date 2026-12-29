@@ -20,5 +20,4 @@
 | **Servicio** | Programa que corre en segundo plano (`piker`, `piker-oled`, `piker-sensor`). |
 | **Chromium** | El navegador que muestra la pantalla de PIker. |
 | **Kiosko** | Pantalla fija con reloj y datos. |
-| **MQTT** | Protocolo para que aparatos de casa se hablen. |
 | **Pi-hole** | Bloqueador de anuncios para toda la red. |

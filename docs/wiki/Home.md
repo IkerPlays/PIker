@@ -23,8 +23,10 @@ Esta guía te lleva desde la caja cerrada hasta tener PIker funcionando en tu Ra
 | 5 | [Instalar PIker](05-Instalar-PIker) | 15 min | PIker instalado y sus 3 servicios en marcha |
 | 6 | [Primer arranque y Primeros pasos](06-Primer-arranque) | 15 min | Todo comprobado en el panel |
 | 7 | [Los modos de PIker](07-Los-modos) | 10 min | Saber moverte entre System Zone, Kiosko, Dev, Escritorio y Gaming |
-| 8 | [Funciones extra](08-Funciones-extra) | a tu ritmo | Voz, cámara, Pi-hole, música, Jellyfin, Home Assistant... |
-| 8b | [Jugar desde tu PC (Sunshine y Moonlight)](Jugar-desde-tu-PC) | 20 min | Tus juegos de Steam en la Pi |
+| 8 | [Funciones extra](08-Funciones-extra) | a tu ritmo | Voz, chat con IA, música, Pi-hole, actualizaciones, apps (Discord)... |
+| 8a | [Pi-hole paso a paso](Pi-hole) | 30 min | Bloquear anuncios en toda tu red (IP fija, router, pruebas) |
+| 8b | [Disco SSD paso a paso](Disco-SSD) | 20 min | Formatear y montar un SSD por USB sin riesgo |
+| 8c | [Jugar desde tu PC (Sunshine y Moonlight)](Jugar-desde-tu-PC) | 20 min | Tus juegos de Steam en la Pi |
 | 9 | [Solución de problemas](Solucion-de-problemas) | cuando haga falta | Qué hacer si algo falla |
 | 10 | [Mantenimiento](10-Mantenimiento) | cuando haga falta | Actualizar, copias, desinstalar |
 | 11 | [Glosario](Glosario) | consulta | Qué significa cada palabra rara |

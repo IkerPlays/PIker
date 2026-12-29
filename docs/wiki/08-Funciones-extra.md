@@ -17,17 +17,18 @@ Cambias la línea, pulsas `Ctrl+O`, Intro, `Ctrl+X`. Después reinicia PIker: `s
 ## Índice
 
 1. [Cámara y detección de movimiento](#1-cámara-y-detección-de-movimiento)
-2. [Asistente de voz](#2-asistente-de-voz)
-3. [Música](#3-música)
+2. [Asistente de voz (en todos los modos)](#2-asistente-de-voz-en-todos-los-modos)
+3. [Música (reproductor en segundo plano)](#3-música-reproductor-en-segundo-plano)
 4. [Pi-hole (bloqueo de anuncios)](#4-pi-hole-bloqueo-de-anuncios)
-5. [Medios (Jellyfin)](#5-medios-jellyfin)
-6. [Casa (Home Assistant y MQTT)](#6-casa-home-assistant-y-mqtt)
-7. [Tiempo](#7-tiempo)
-8. [Notas](#8-notas)
-9. [Perfiles y Modo Kiosko](#9-perfiles-y-modo-kiosko)
-10. [Gaming Mode](#10-gaming-mode)
-11. [SSD por USB](#11-ssd-por-usb)
-12. [Pestañas pequeñas](#12-pestañas-pequeñas)
+5. [Chat con la IA (app de escritorio)](#5-chat-con-la-ia-app-de-escritorio)
+6. [Actualizaciones automáticas](#6-actualizaciones-automáticas)
+7. [Apps preinstaladas (Discord y más)](#7-apps-preinstaladas-discord-y-más)
+8. [Tiempo](#8-tiempo)
+9. [Notas](#9-notas)
+10. [Perfiles y Modo Kiosko](#10-perfiles-y-modo-kiosko)
+11. [Gaming Mode](#11-gaming-mode)
+12. [SSD por USB](#12-ssd-por-usb)
+13. [Pestañas pequeñas](#13-pestañas-pequeñas)
 
 ---
 
@@ -56,7 +57,7 @@ Cambias la línea, pulsas `Ctrl+O`, Intro, `Ctrl+X`. Después reinicia PIker: `s
 
 ---
 
-## 2. Asistente de voz
+## 2. Asistente de voz (en todos los modos)
 
 **Qué es:** hablas y PIker te entiende y te responde. Todo corre en la propia Pi, sin enviar audio fuera.
 
@@ -81,6 +82,16 @@ Solo para pruebas rápidas sin IA: `sudo /opt/piker/bin/piker-voz-instalar --sin
 
 **Cómo saber que funciona:** escribe «pon un temporizador de un minuto» y pulsa Enviar. Debe contestar y aparecer en **Alarmas**. Para la IA, escribe una pregunta libre («¿cuántos días tiene febrero?»): debe contestar con texto. Comprueba también en terminal: `ollama list` debe mostrar `qwen2.5:1.5b`.
 
+**Dónde está el botón de voz en cada modo**
+
+| Modo | Cómo hablar |
+|---|---|
+| Selector, System Zone, Kiosko | Botón flotante del micrófono, abajo a la derecha. |
+| Escritorio y Gaming Mode | Botón flotante **siempre visible** (arranca solo al iniciar sesión) y el acceso directo **«Hablar con PIker»** del escritorio. |
+| Cualquiera, por terminal | `/opt/piker/bin/piker-hablar` (escucha) o `piker-hablar "pon un temporizador de 5 minutos"`. |
+
+> El botón flotante del escritorio y Gaming Mode usa Tk (`python3-tk`) y **todavía no se ha probado en una Pi real**. Si no aparece, usa el acceso directo o `piker-hablar`.
+
 **Si falla**
 - No te entiende: acércate al micro, mira en **Audio** que la entrada es la correcta.
 - No habla: sube el volumen en **Audio**; mira `hablar = true` en `[voz]`.
@@ -89,105 +100,108 @@ Solo para pruebas rápidas sin IA: `sudo /opt/piker/bin/piker-voz-instalar --sin
 
 ---
 
-## 3. Música
+## 3. Música (reproductor en segundo plano)
 
-**Qué es:** unos botones para controlar lo que suena en la Pi: play, pausa, anterior y siguiente.
+**Qué es:** una app de música propia. Reproduce los archivos de tu Pi (mp3, flac, ogg, opus, m4a, wav…) **en segundo plano**: puedes cerrar la ventana, cambiar de modo o abrir otra cosa y **la música sigue sonando**.
 
-**Qué necesitas:** un reproductor abierto que lo permita (casi todos: navegador con YouTube Music o Spotify web, VLC…). El instalador ya pone `playerctl`.
+**Qué necesitas:** música en la Pi. Se busca sola en `/var/lib/piker/musica`, en tu carpeta **Música** (`~/Música` o `~/Music`) y en discos USB o SSD (`/mnt/…`, `/media/…`). El instalador ya pone `mpv`.
 
 **Pasos**
-1. Abre algo que reproduzca sonido.
-2. Pestaña **Música**.
-3. Verás **«Sonando ahora»** con el título. Usa **Anterior**, el botón central y **Siguiente**.
+1. Copia música a tu carpeta **Música** (por ejemplo con un pendrive o desde Windows con `scp`).
+2. Abre **Música** desde el menú de aplicaciones (o el acceso directo del escritorio, o la pestaña Música).
+3. Pulsa una canción, o **Reproducir todo** / **Aleatorio**. Usa anterior, pausa, siguiente y el volumen. Hay buscador.
+4. Cierra la ventana: sigue sonando. Para pararla, vuelve a abrir la app y pulsa **Parar**.
 
-**Cómo saber que funciona:** el título coincide con lo que suena y pausar de verdad lo pausa.
+**Por voz:** «pon música», «música aleatoria», «siguiente», «anterior», «pausa», «para la música».
 
-**Si falla:** **«Nada sonando»** significa que no hay ningún reproductor compatible abierto. **«Sin controlador»** es que falta `playerctl`: `sudo apt install -y playerctl`.
+**Otras carpetas:** en `piker.conf`, `[musica]` → `carpetas = /mnt/ssd/Música, /otra/carpeta`.
+
+**Si falla**
+- **«Falta el reproductor: mpv»:** `sudo apt install -y mpv`.
+- **«No hay música»:** deja archivos en una de las carpetas de arriba y pulsa **Actualizar biblioteca**.
+- La música se corta si **reinicias PIker** o actualizas: es normal; vuelve a darle a play.
+- Si usas YouTube Music o Spotify en el navegador, la app los muestra y controla también (necesita `playerctl`).
 
 ---
 
 ## 4. Pi-hole (bloqueo de anuncios)
 
-**Qué es:** un bloqueador de anuncios para **todos los aparatos de tu red**, que vive en la Pi. PIker solo muestra sus estadísticas.
+**Qué es:** un bloqueador de anuncios para **todos los aparatos de tu red** que vive en la Pi. PIker muestra sus estadísticas y deja pausarlo.
 
-**Qué necesitas:** que la Pi tenga una **IP fija** y poder cambiar el DNS de tu router. Es la parte más delicada de la guía: si tu router no deja cambiar el DNS, Pi-hole no bloqueará nada en la red (pero tampoco rompe nada).
+**Es la parte más delicada de la guía** porque hay que darle a la Pi una **IP fija** y cambiar el **DNS del router**. Tiene su propia página, con todo explicado paso a paso (cómo apuntar la IP y la MAC, reserva en el router, IP fija con `nmcli`, qué contestar en el asistente, cómo probarlo y cómo deshacerlo en 1 minuto):
 
-**Pasos**
-1. Descarga el instalador oficial para revisarlo:
+**[Pi-hole paso a paso](Pi-hole)**
 
-```
-sudo /opt/piker/bin/piker-pihole-instalar
-```
-
-2. Léelo: `less /root/pihole-install.sh` (sal con `q`).
-3. Ejecútalo tú, si estás de acuerdo: `sudo bash /root/pihole-install.sh`. Te hará preguntas. Elige la red de la Pi y deja activo el panel web.
-4. Apunta la **contraseña** que te muestra al final.
-5. Pon una **IP fija** a la Pi en tu router y usa esa IP como **DNS** del router.
-6. Con **Pi-hole v6**, pon la contraseña en `/etc/piker/piker.conf`:
-
-```
-[pihole]
-url = http://127.0.0.1
-password = TU_CONTRASEÑA
-```
-
-y reinicia PIker.
-7. Abre la pestaña **Pi-hole**: verás **Consultas hoy**, **Bloqueadas**, **Porcentaje** y **Dominios en la lista**.
-
-**Pausar el bloqueo** (si una web no carga): **Pausar 5 minutos**, **Pausar 1 hora** y **Reactivar el bloqueo**.
-
-**Cómo saber que funciona:** las consultas suben al navegar desde otro aparato de tu casa.
-
-**Si falla:** **«No puedo leer las estadísticas ahora.»** suele ser la contraseña de v6. Pi-hole usa el puerto 80 y PIker el 8080, así que no chocan.
+Resumen de lo que vas a hacer: 1) IP fija a la Pi. 2) `sudo /opt/piker/bin/piker-pihole-instalar` y revisar/ejecutar el instalador. 3) Probar con `nslookup doubleclick.net 127.0.0.1`. 4) Poner la IP de la Pi como DNS del router. 5) Ver estadísticas en la pestaña **Pi-hole**.
 
 ---
 
-## 5. Medios (Jellyfin)
+## 5. Chat con la IA (app de escritorio)
 
-**Qué es:** tu propio «Netflix» con tus películas, series y música, accesible desde cualquier aparato de casa.
+**Qué es:** una conversación larga con la IA **local** (la misma de la voz, sin internet) que **guarda su historial**. Está en el menú de aplicaciones como **PIker Chat** y en el escritorio. Se abre en su propia ventana, sin barra lateral.
 
-**Qué necesitas:** espacio (lo ideal es el SSD) y archivos de vídeo o música.
+**Qué necesitas:** la IA instalada (`piker-voz-instalar`, página 2 de esta guía).
 
 **Pasos**
-1. Descarga el instalador oficial: `sudo /opt/piker/bin/piker-jellyfin-instalar`.
-2. Revísalo (`less /root/jellyfin-install.sh`) y ejecútalo: `sudo bash /root/jellyfin-install.sh`.
-3. Desde otro aparato abre `http://IP-DE-LA-PI:8096` y sigue el asistente (usuario, contraseña, bibliotecas).
-4. Añade como biblioteca la carpeta con tus películas (por ejemplo, en el SSD).
-5. Pestaña **Medios** de PIker: dice **En marcha** o **Apagado**, con botones **Encender** y **Apagar**.
+1. Abre **PIker Chat**. A la izquierda están tus conversaciones; **Nueva** empieza otra.
+2. Escribe y pulsa **Intro** (o **Dictar** para hablar: transcribe tu voz al cuadro).
+3. Cierra y abre cuando quieras: **las conversaciones se quedan guardadas** (hasta 60, con 500 mensajes cada una).
+4. **Renombrar**, **Exportar** (descarga la conversación en texto) y **Borrar** están arriba.
 
-**Consejo:** Jellyfin gasta CPU y calienta mientras se usa. Apágalo desde **Medios** cuando no lo necesites.
+**Si falla**
+- **«La IA local no responde»:** mira que `ollama list` muestre el modelo y que `systemctl status ollama` esté activo. Tu pregunta **queda guardada** aunque la IA falle.
+- Va lenta: una Pi 5 con un modelo de 1.5 B tarda unos segundos por respuesta. Es normal, y más cuanto más larga es la conversación.
 
 ---
 
-## 6. Casa (Home Assistant y MQTT)
+## 6. Actualizaciones automáticas
 
-**Qué es:** PIker publica la temperatura, humedad y presión en tu **servidor MQTT** (el de Home Assistant, por ejemplo) para usarlos en tu domótica.
+**Qué es:** PIker mira solo si hay novedades de **PIker, Pi-hole, tus aplicaciones y el sistema**, abre un panel con la lista y **las descarga e instala automáticamente**. Antes de actualizar PIker hace una copia de seguridad.
 
-**Qué necesitas:** un servidor MQTT en tu red (Mosquitto o el complemento de Home Assistant). **Si no tienes ninguno, sáltate esta sección.**
+**Cómo funciona exactamente**
+- **Al encender la Pi** (a los ~30 segundos) y **luego cada 30 minutos** (configurable) busca novedades en internet.
+- Un vigía comprueba **cada 30 segundos** el estado (es una consulta local, sin internet) y, cuando hay algo que instalar, **abre la ventana «Actualizaciones»** mostrando cada elemento: *Pendiente → Instalando → Hecho*. Cuando todo está al día se cierra sola a los 20 segundos. Si la cierras tú, no vuelve a molestar por esa misma lista.
+- Si algo falla, la ventana se queda abierta con el error y el registro técnico.
 
-**Pasos**
-1. Edita `/etc/piker/piker.conf`:
+**Botones de la pestaña Actualizar:** **Buscar ahora** y **Actualizar todo ahora**.
+
+**Ajustes** (`sudo nano /etc/piker/piker.conf`):
 
 ```
-[mqtt]
-enabled = true
-host = 192.168.1.50
-port = 1883
-user = tu_usuario
-password = tu_contraseña
+[actualizar]
+automatico = true            # false: solo avisa, instalas tú con el botón
+revisar_min = 30             # cada cuántos minutos busca en internet (mínimo 1)
+abrir_panel = true           # false: no abre ventana, solo se ve en la pestaña
+componentes = piker,pihole,apps,sistema
 ```
 
-2. Reinicia: `sudo systemctl restart piker`.
-3. Abre la pestaña **Casa**: pone **Activado** o **Sin servidor**. El botón **Enviar prueba** manda un mensaje.
-4. En Home Assistant, los sensores aparecen solos (`discovery = true`).
+Para el «cada 30 segundos» **de internet** pon `revisar_min = 1` (no conviene: gasta datos y batería de la red).
 
-**Privacidad:** PIker solo habla con el `host` que pongas. Apagado por defecto.
-
-**Si falla:** «Sin servidor» = IP, puerto, usuario o contraseña mal, o el servidor está apagado.
+> Se instala en segundo plano fuera de PIker, así que **PIker puede reiniciarse al final**: es normal. Si pone «Hace falta reiniciar», reinicia la Pi cuando te venga bien. **No se ha probado en una Pi real todavía.**
 
 ---
 
-## 7. Tiempo
+## 7. Apps preinstaladas (Discord y más)
+
+**Qué es:** aplicaciones de escritorio que se instalan desde **Flathub** (Flatpak) y salen en el menú de aplicaciones. La pestaña **Apps** las instala y las quita con un botón.
+
+**Vienen con PIker (instaladas por `install.sh`, tarda unos minutos):**
+
+| App | Para qué |
+|---|---|
+| **Legcord** | Discord (chats, servidores y voz) |
+| **VLC** | Vídeo y música de cualquier formato |
+| **Telegram** | Mensajería |
+
+**Opcionales (botón Instalar en la pestaña Apps):** Vesktop (otro Discord), Firefox, LibreOffice (>1 GB), GIMP y Audacity.
+
+**¿Por qué Legcord y no el Discord oficial?** El Discord oficial no tiene versión para la Pi (ARM) en Linux. Legcord y Vesktop sí la tienen y usan tu misma cuenta. **Legcord** es ligero y sencillo; **Vesktop** tiene más ajustes y plugins. Elige uno, no hace falta tener los dos. (Lo comprobamos en Flathub para ARM64; el funcionamiento real en tu Pi no está probado.)
+
+**Si falla:** necesita internet y espacio. Mira el **registro técnico** de la pestaña. Por terminal: `sudo /opt/piker/bin/piker-apps-instalar --basicas`.
+
+---
+
+## 8. Tiempo
 
 **Qué es:** el tiempo de tu ciudad en el panel, en el kiosko y con aviso de lluvia por voz.
 
@@ -203,7 +217,7 @@ password = tu_contraseña
 
 ---
 
-## 8. Notas
+## 9. Notas
 
 **Qué es:** notas y tareas rápidas, también por voz.
 
@@ -211,7 +225,7 @@ password = tu_contraseña
 
 ---
 
-## 9. Perfiles y Modo Kiosko
+## 10. Perfiles y Modo Kiosko
 
 **Qué es:** el **Modo Kiosko** es una pantalla de mesa con un reloj grande y widgets. Los **perfiles** deciden qué widgets y qué color se ven.
 
@@ -226,7 +240,7 @@ Un widget solo enseña datos si esa función está activa (el de Pi-hole, si tie
 
 ---
 
-## 10. Gaming Mode
+## 11. Gaming Mode
 
 **Qué es:** el escritorio con fondo de juegos y accesos directos.
 
@@ -245,15 +259,17 @@ Instala RetroArch, SuperTuxKart, Minetest y Moonlight. Si uno falla, el resto si
 
 ---
 
-## 11. SSD por USB
+## 12. SSD por USB
 
-**Qué es:** un disco extra para datos y copias. PIker sigue arrancando de la microSD.
+**Qué es:** un disco extra para copias, música y vídeos. PIker sigue arrancando de la microSD.
 
-**Pasos:** conéctalo a un puerto USB 3 (azul) con la **fuente de 27 W**. Mira en `lsblk` que aparece (`sda`). Formatéalo y móntalo solo cuando sepas qué disco es: **formatear borra todo lo que tenga**.
+Tiene su propia página, con cómo reconocer el disco con `lsblk`, **formatear con un asistente seguro** (o con ventanas, o a mano), dejarlo fijo en `/etc/fstab`, usarlo desde PIker y quitarlo sin riesgo: **[Disco SSD paso a paso](Disco-SSD)**.
+
+Resumen: conéctalo a un puerto azul con la fuente de 27 W, mira `lsblk`, y ejecuta `sudo /opt/piker/bin/piker-ssd-preparar`. **Formatear borra todo el disco.**
 
 ---
 
-## 12. Pestañas pequeñas
+## 13. Pestañas pequeñas
 
 - **Mini pantalla:** qué páginas muestra la OLED y su orden.
 - **Pantalla:** brillo, modo noche y salvapantallas.

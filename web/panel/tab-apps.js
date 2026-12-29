@@ -22,10 +22,11 @@ PIKER.registrar({ id: "apps", titulo: "Apps", icono: "i-apps", montar: function 
     lista.textContent = "";
     d.apps.forEach(function (a) {
       var boton = a.instalada
-        ? el("button", { type: "button", clase: "btn peligro", texto: "Quitar", disabled: ocupado ? "disabled" : null, onclick: function () {
+        ? el("button", { type: "button", clase: "btn peligro", texto: "Quitar", onclick: function () {
             PIKER.confirmar("Quitar " + a.nombre, "Se desinstalará la aplicación (sus datos pueden conservarse).", "Quitar").then(function (si) { if (si) accion("/api/apps/quitar", a, "Quitando " + a.nombre + "…"); });
           } })
-        : el("button", { type: "button", clase: "btn primario", texto: "Instalar", disabled: ocupado ? "disabled" : null, onclick: function () { accion("/api/apps/instalar", a, "Instalando " + a.nombre + "…"); } });
+        : el("button", { type: "button", clase: "btn primario", texto: "Instalar", onclick: function () { accion("/api/apps/instalar", a, "Instalando " + a.nombre + "…"); } });
+      boton.disabled = ocupado;
       lista.appendChild(el("div", { clase: "act-item" + (a.instalada ? " act-hecho" : "") }, [
         el("div", { clase: "act-cab" }, [el("strong", { texto: a.nombre }), el("span", { clase: "act-chip", texto: a.instalada ? "Instalada" : (a.basica ? "Básica" : "Opcional") })]),
         el("div", { clase: "sub", texto: a.texto }), el("div", { clase: "fila" }, [boton])]));

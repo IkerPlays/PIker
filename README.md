@@ -62,7 +62,7 @@ PIker es una capa de sistema y un panel sobre el escritorio normal de Raspberry 
 
 | Parte | Qué hace |
 | --- | --- |
-| **Panel** (`/panel`) | Pestañas: Inicio, Sistema, Ambiente, Tarjeta SD, Audio, Pantalla, Mini pantalla y Dev. Se abre con el icono «PIker» del menú. |
+| **Panel** (`/panel`) | Pestañas: Inicio, Sistema, Ambiente, Tarjeta SD, Audio, Pantalla, Mini pantalla, Chat, Música, Actualizar, Apps y Dev. Se abre con el icono «PIker» del menú. |
 | **Sistema** | Temperatura, CPU, memoria, disco, IP y tiempo encendida; aviso si la fuente es floja; copias de seguridad; actualizar (`git pull --ff-only`); reiniciar y apagar con confirmación. |
 | **Mini pantalla** | OLED I2C (SSD1306 o SH1106, 128x64 o 128x32): páginas de hora, sistema, red, Wi-Fi (con barras de señal), Bluetooth (dispositivos conectados), ambiente, gráfica de temperatura de 24 h, próxima alarma o temporizador con cuenta atrás, y salud; más avisos. Eliges cuáles y en qué orden con `[oled] pages`; las que no tienen nada que enseñar se saltan. Se apaga a las horas que elijas. |
 | **Primeros pasos** | Guía para dejar todo funcionando: servicios, fuente, I2C, pantalla pequeña, sensor, Wi-Fi, audio, táctil y primera copia. Lo conseguido se marca solo, con consejos si algo falla, y lo que aún no tienes se puede omitir. Se abre sola en System Zone hasta que pulses «Terminar». |
@@ -125,13 +125,13 @@ Seguridad: el servidor solo escucha en `127.0.0.1`, rechaza peticiones con otro 
 
     python3 -m piker.server          # http://127.0.0.1:8080
     PIKER_STATE=/tmp/estado.json PIKER_CONFIG=config/piker.conf.example python3 -m piker.server
-    python3 -m unittest discover tests      # 250 pruebas (algunas usan node si está instalado)
+    python3 -m unittest discover tests      # unas 600 pruebas (algunas usan node si está instalado)
 
 Con `?rapido=1` en la dirección, los tiempos se acortan (para pruebas).
 
 ## Qué está probado y qué no
 
-Probado con tests automáticos (497) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
+Probado con tests automáticos (unos 600) y capturas en un navegador de pruebas: la lógica, las fórmulas del sensor (contra el ejemplo del datasheet de Bosch), el driver de la OLED con un bus I2C simulado, la API, los gestos y el teclado (funciones puras y eventos simulados), el salvapantallas y el modo noche.
 
 **Todavía no se ha probado en una Raspberry Pi real**, ni con la pantalla táctil, la OLED, el BME280, el lector de tarjetas o el adaptador de audio reales. Tampoco el asistente de voz con el micrófono, Whisper, Ollama y espeak-ng reales, ni el audio del servicio (instalado como root: lo apunta a tu sesión de sonido con `XDG_RUNTIME_DIR` y `PULSE_SERVER`). Tampoco el selector de modos sobre un escritorio real: la captura de pantalla (`grim` en Wayland, `scrot` en X11), el cambio de fondo con `pcmanfm` y el cierre de Chromium. Lo más probable que haya que ajustar al tenerlos: el chip y la dirección de la OLED, la dirección del sensor, el nombre de los dispositivos de audio y que `brightnessctl` funcione con tu pantalla (muchas pantallas HDMI no permiten cambiar el brillo por software; en ese caso el modo noche solo oscurece la imagen). El salvapantallas y el teclado funcionan dentro del panel de PIker, no sobre todo el escritorio de Raspberry Pi OS.
 
@@ -154,3 +154,13 @@ Las órdenes escritas funcionan sin instalar nada. Para hablar: `sudo /opt/piker
 ## Pantalla de arranque en la Pi
 
 `bin/piker-pantalla` abre Chromium en pantalla completa y lo mantiene abierto en el selector, System Zone y Modo Dev; lo cierra al elegir Escritorio o Gaming (si la bienvenida falla, lo cierra igualmente a los 40 s para no tapar el escritorio). `bin/piker-selector` es el «Volver al selector» y `bin/piker-modo` ajusta el fondo de pantalla del modo. El instalador deja la pantalla en el autoarranque y el acceso al selector en el escritorio y en el menú.
+
+## Novedades: chat, música, voz en todos los modos, actualizador y apps
+
+- **Chat** (`piker-panel chat`): conversaciones largas con la IA local, guardadas en `chats.json`.
+- **Música**: `mpv` en segundo plano (control por socket IPC); biblioteca de `~/Música`, `/mnt/*` y `[musica] carpetas`. Sigue sonando al cerrar la ventana (`KillMode=process` en el servicio).
+- **Voz en todos los modos**: botón flotante en selector, panel y kiosko; `bin/piker-hablar`; botón Tk (`bin/piker-voz-boton`) en escritorio y gaming (sin probar en una Pi real).
+- **Actualizador**: `piker/actualizador.py` corre como trabajo `systemd-run` fuera del servicio (que está en sandbox). Al arrancar (30 s) y cada `[actualizar] revisar_min` minutos busca novedades de PIker, Pi-hole, Flatpak y apt; `bin/piker-actualizador-aviso` (sesión de usuario) mira cada 30 s y abre la ventana «Actualizaciones».
+- **Apps** (`piker/apps.py`): Legcord (Discord), VLC y Telegram con Flatpak; opcionales Vesktop, Firefox, LibreOffice, GIMP, Audacity. El Discord oficial no tiene versión ARM en Flathub.
+- **SSD**: `sudo bin/piker-ssd-preparar` (asistente con doble confirmación; nunca ofrece la microSD).
+- Se quitaron Jellyfin, Home Assistant y MQTT. Guías nuevas en la wiki: *Pi-hole paso a paso* y *Disco SSD paso a paso*.
