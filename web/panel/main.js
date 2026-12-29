@@ -7,7 +7,7 @@
   var app = new URLSearchParams(location.search).get("app");
   if (app && PIKER.tabs.some(function (x) { return x.id === app; })) {
     PIKER.tabs = PIKER.tabs.filter(function (x) { return x.id === app; });
-    document.body.classList.add("modo-app");
+    document.body.classList.add("modo-app", "app-" + app);
     document.title = "PIker · " + PIKER.tabs[0].titulo;
   } else { app = null; }
   function mostrar(id) {
