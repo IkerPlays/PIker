@@ -10,7 +10,7 @@ import signal
 import sys
 import time
 
-from .. import alarmas, bluetooth, config, sysinfo, wifi
+from .. import actualizador, alarmas, bluetooth, config, sysinfo, wifi
 from ..sensor import history
 from . import driver, render
 
@@ -70,6 +70,11 @@ class Servicio:
         d["serie"] = self._cacheado("serie", 120, self._serie) if d.get("sensor") else None
         d["proxima"] = alarmas.siguiente(self.env)
         sa = config.read_json(config.state_file("salud.json", self.env))
+        try:
+            act = actualizador.leer(self.env)
+            d["actualizaciones"] = act if any(i.get("estado") in ("pendiente", "aplicando", "error") for i in act.get("items", [])) else None
+        except Exception:
+            d["actualizaciones"] = None
         d["salud"] = sa if isinstance(sa, dict) and time.time() - float(sa.get("ts", 0) or 0) < 180 else None
         return d
 
@@ -77,7 +82,7 @@ class Servicio:
         """Las paginas elegidas en [oled] pages, saltando las que ahora no tienen nada que enseñar."""
         quiere = [x.strip() for x in config.get(self.cp, "oled", "pages").split(",") if x.strip() in render.PAGINAS] or ["reloj"]
         tiene = {"ambiente": bool(d.get("sensor")), "grafica": bool(d.get("serie")) and len(d.get("serie") or []) >= 2, "wifi": bool(d.get("wifi")), "bluetooth": bool(d.get("bluetooth")),
-                 "alarmas": bool(d.get("proxima")), "salud": bool((d.get("salud") or {}).get("alertas"))}
+                 "alarmas": bool(d.get("proxima")), "salud": bool((d.get("salud") or {}).get("alertas")), "actualizaciones": bool(d.get("actualizaciones"))}
         return [p for p in quiere if tiene.get(p, True)] or ["reloj"]
 
     def aviso_activo(self):

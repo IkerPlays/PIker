@@ -148,6 +148,25 @@ class Servicio(unittest.TestCase):
         self.assertEqual(s.paso(0)[0], "imagen")
         self.assertEqual(s.paso(7)[0], "imagen")
 
+    def test_pagina_de_actualizaciones_solo_si_hay_algo(self):
+        self.escribir("[oled]\nrotate_s = 5\npages = reloj,actualizaciones\n")
+        s = self.servicio()
+        self.assertEqual(s.datos()["actualizaciones"], None)
+        self.assertEqual(s.paginas(s.datos()), ["reloj"])
+        from piker import actualizador
+        actualizador._guardar({"fase": "pendiente", "items": [{"id": "apps", "nombre": "Aplicaciones", "detalle": "VLC", "estado": "pendiente"}]}, self.env)
+        d = s.datos()
+        self.assertTrue(d["actualizaciones"])
+        self.assertEqual(s.paginas(d), ["reloj", "actualizaciones"])
+        self.assertEqual(s.paso(7)[0], "imagen")                       # la segunda pagina
+
+    def test_actualizaciones_se_dibuja_en_los_estados(self):
+        for fase, estado in (("pendiente", "pendiente"), ("aplicando", "aplicando"), ("error", "error")):
+            for h in (64, 32):
+                data = {"actualizaciones": {"fase": fase, "items": [{"nombre": "PIker", "estado": estado}, {"nombre": "Pi-hole", "estado": estado}, {"nombre": "Aplicaciones con nombre muy largo", "estado": estado}]}}
+                img = render.render("actualizaciones", data, NOW, (128, h))
+                self.assertGreater(len(set(img.convert("L").getdata())), 1, (fase, h))
+
     def test_apaga_de_noche(self):
         self.escribir("[oled]\noff_from = 22\noff_to = 6\n")
         self.assertEqual(self.servicio().paso(0), ("apagar", None))

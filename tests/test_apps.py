@@ -1,4 +1,5 @@
 """Catalogo de aplicaciones extra: solo se instala lo del catalogo."""
+import os
 import subprocess
 import unittest
 
@@ -68,7 +69,7 @@ class Instalar(unittest.TestCase):
 
     def test_lanzar_pasa_solo_ids_validos_al_trabajo(self):
         vistos = []
-        ok, _ = apps.lanzar("instalar", ["legcord", "vlc"], {"PIKER_STATE_DIR": "/tmp/piker-apps-test"}, lambda c, **k: (vistos.append(c) or R(0)))
+        ok, _ = apps.lanzar("instalar", ["legcord", "vlc"], {"PIKER_STATE_DIR": __import__("tempfile").mkdtemp(prefix="piker-apps-")}, lambda c, **k: (vistos.append(c) or R(0)))
         self.assertTrue(ok)
         cmd = vistos[-1]
         self.assertEqual(cmd[cmd.index("--") + 4:], ["instalar", "legcord", "vlc"])
@@ -82,6 +83,38 @@ class Instalar(unittest.TestCase):
         self.assertEqual(apps.main(["x"]), 2)
 
 
+class Abrir(unittest.TestCase):
+    def test_abre_con_el_usuario_y_su_pantalla(self):
+        import pwd
+        vistos = []
+        listar = lambda c, **k: R(0, "app.legcord.Legcord\n")
+        yo = pwd.getpwuid(os.getuid()).pw_name
+        ok, msg = apps.abrir("legcord", lambda c, **k: vistos.append(c), lambda n: "/usr/bin/" + n, yo, listar, True)
+        self.assertTrue(ok, msg)
+        self.assertEqual(vistos[0][:4], ["runuser", "-u", yo, "--"])
+        self.assertIn("DISPLAY=:0", vistos[0])
+        self.assertEqual(vistos[0][-3:], ["flatpak", "run", "app.legcord.Legcord"])
+
+    def test_sin_root_la_abre_directamente(self):
+        vistos = []
+        ok, _ = apps.abrir("vlc", lambda c, **k: vistos.append(c), lambda n: "/usr/bin/" + n, "x", lambda c, **k: R(0, "org.videolan.VLC\n"), False)
+        self.assertTrue(ok)
+        self.assertEqual(vistos, [["flatpak", "run", "org.videolan.VLC"]])
+
+    def test_si_no_esta_instalada_no_la_abre(self):
+        vistos = []
+        ok, msg = apps.abrir("gimp", lambda c, **k: vistos.append(c), lambda n: "/usr/bin/" + n, "x", lambda c, **k: R(0, ""), False)
+        self.assertFalse(ok)
+        self.assertIn("no está instalada", msg)
+        self.assertEqual(vistos, [])
+
+    def test_no_instalada_y_desconocida(self):
+        self.assertEqual(apps.abrir("vlc", lambda *a, **k: None, lambda n: None), (False, "Flatpak no está instalado"))
+        for malo in ("nadie", None, 5, "vlc; ls"):
+            with self.assertRaises(ValueError):
+                apps.abrir(malo)
+
+
 class Api(test_api.Api):
     def test_rutas(self):
         c, d = self.pedir("/api/apps")
@@ -90,6 +123,7 @@ class Api(test_api.Api):
         self.assertEqual(self.post("/api/apps/instalar", {"ids": ["nadie"]})[0], 400)
         self.assertEqual(self.post("/api/apps/instalar", {})[0], 400)
         self.assertEqual(self.post("/api/apps/quitar", {"ids": "vlc"})[0], 400)
+        self.assertEqual(self.post("/api/apps/abrir", {"id": "nadie"})[0], 400)
         self.assertEqual(self.pedir("/api/apps/instalar", "POST", {"ids": ["vlc"]})[0], 403)
 
 

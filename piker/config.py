@@ -39,7 +39,7 @@ DEFAULTS = {
     ("kiosko", "widgets"): "reloj,ambiente,musica,alarmas,pihole,sistema",
     ("oled", "height"): "64",                   # 64 o 32
     ("oled", "rotate_s"): "6",
-    ("oled", "pages"): "reloj,sistema,red,wifi,bluetooth,ambiente,grafica,alarmas,salud",
+    ("oled", "pages"): "reloj,sistema,red,wifi,bluetooth,ambiente,grafica,alarmas,salud,actualizaciones",
     ("oled", "chip"): "ssd1306",                # ssd1306 | sh1106
     ("oled", "address"): "0x3C",
     ("oled", "bus"): "1",

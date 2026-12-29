@@ -1,5 +1,7 @@
 """Aplicaciones extra (Flatpak, de Flathub). Solo se instalan las del catalogo de abajo, todas con version para ARM64 (aarch64):
 el catalogo se comprobo contra Flathub. El Discord oficial NO tiene version para ARM en Linux, por eso se usa Legcord."""
+import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -58,6 +60,35 @@ def lanzar(accion, ids, env=None, run=subprocess.run):
         raise ValueError("acción no válida")
     apps = validar(ids)
     return trabajos.lanzar("apps", [sys.executable or "/usr/bin/python3", "-m", "piker.apps", accion] + [a["id"] for a in apps], env, run)
+
+
+def abrir(id_, run=subprocess.Popen, which=shutil.which, usuario=None, listar=subprocess.run, es_root=None):
+    """Abre una app instalada, en la sesion del usuario (el servidor corre como root: se lanza con su usuario y su pantalla)."""
+    a = POR_ID.get(id_) if isinstance(id_, str) else None
+    if not a:
+        raise ValueError("aplicación desconocida")
+    if not which("flatpak"):
+        return False, "Flatpak no está instalado"
+    if a["flatpak"] not in (instaladas(listar, which) or set()):
+        return False, "%s no está instalada" % a["nombre"]
+    usuario = usuario or os.environ.get("PIKER_USUARIO") or _usuario_sesion()
+    cmd = ["flatpak", "run", a["flatpak"]]
+    if (os.geteuid() == 0 if es_root is None else es_root) and usuario:
+        uid = pwd.getpwnam(usuario).pw_uid
+        cmd = ["runuser", "-u", usuario, "--", "env", "XDG_RUNTIME_DIR=/run/user/%d" % uid, "DISPLAY=:0", "WAYLAND_DISPLAY=wayland-0"] + cmd
+    try:
+        run(cmd, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+    except OSError as e:
+        return False, "No pude abrirla: %s" % e
+    return True, "Abriendo %s…" % a["nombre"]
+
+
+def _usuario_sesion():
+    """Primer usuario normal (uid 1000+), que es quien usa el escritorio de la Pi."""
+    for u in pwd.getpwall():
+        if 1000 <= u.pw_uid < 60000 and u.pw_shell not in ("/usr/sbin/nologin", "/bin/false"):
+            return u.pw_name
+    return None
 
 
 # ---- lo que hace el trabajo (corre como root, fuera del servidor) ----

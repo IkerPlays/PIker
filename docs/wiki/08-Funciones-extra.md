@@ -163,6 +163,8 @@ Resumen de lo que vas a hacer: 1) IP fija a la Pi. 2) `sudo /opt/piker/bin/piker
 - Un vigía comprueba **cada 30 segundos** el estado (es una consulta local, sin internet) y, cuando hay algo que instalar, **abre la ventana «Actualizaciones»** mostrando cada elemento: *Pendiente → Instalando → Hecho*. Cuando todo está al día se cierra sola a los 20 segundos. Si la cierras tú, no vuelve a molestar por esa misma lista.
 - Si algo falla, la ventana se queda abierta con el error y el registro técnico.
 
+**En la mini pantalla** aparece una página «N actualizaciones» (o «Instalando…» / «Fallo al actualizar») mientras haya algo; si no hay nada, se salta sola. Si cambiaste `[oled] pages` en `piker.conf`, añade `actualizaciones` a la lista.
+
 **Botones de la pestaña Actualizar:** **Buscar ahora** y **Actualizar todo ahora**.
 
 **Ajustes** (`sudo nano /etc/piker/piker.conf`):
@@ -192,6 +194,8 @@ Para el «cada 30 segundos» **de internet** pon `revisar_min = 1` (no conviene:
 | **Legcord** | Discord (chats, servidores y voz) |
 | **VLC** | Vídeo y música de cualquier formato |
 | **Telegram** | Mensajería |
+
+Cada app instalada tiene un botón **Abrir** en la pestaña Apps.
 
 **Opcionales (botón Instalar en la pestaña Apps):** Vesktop (otro Discord), Firefox, LibreOffice (>1 GB), GIMP y Audacity.
 

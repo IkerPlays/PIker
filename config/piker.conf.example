@@ -24,7 +24,7 @@ contrast = 120
 # Segundos que se muestra cada página (hora, sistema, red, ambiente)
 rotate_s = 6
 # Páginas y orden: reloj, sistema, red, wifi, bluetooth, ambiente, grafica, alarmas, salud
-pages = reloj,sistema,red,wifi,bluetooth,ambiente,grafica,alarmas,salud
+pages = reloj,sistema,red,wifi,bluetooth,ambiente,grafica,alarmas,salud,actualizaciones
 # Se apaga entre estas horas (0-23) para alargar su vida. -1 = nunca.
 off_from = -1
 off_to = -1

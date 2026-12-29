@@ -27,9 +27,12 @@ PIKER.registrar({ id: "apps", titulo: "Apps", icono: "i-apps", montar: function 
           } })
         : el("button", { type: "button", clase: "btn primario", texto: "Instalar", onclick: function () { accion("/api/apps/instalar", a, "Instalando " + a.nombre + "…"); } });
       boton.disabled = ocupado;
+      var abrir = a.instalada ? el("button", { type: "button", clase: "btn primario", texto: "Abrir", onclick: function () {
+        PIKER.api("POST", "/api/apps/abrir", { id: a.id }).then(function (r) { PIKER.aviso(r.mensaje); }).catch(function (e) { PIKER.aviso(e.message); });
+      } }) : null;
       lista.appendChild(el("div", { clase: "act-item" + (a.instalada ? " act-hecho" : "") }, [
         el("div", { clase: "act-cab" }, [el("strong", { texto: a.nombre }), el("span", { clase: "act-chip", texto: a.instalada ? "Instalada" : (a.basica ? "Básica" : "Opcional") })]),
-        el("div", { clase: "sub", texto: a.texto }), el("div", { clase: "fila" }, [boton])]));
+        el("div", { clase: "sub", texto: a.texto }), el("div", { clase: "fila" }, [abrir, boton])]));
     });
     reg.textContent = d.trabajo.registro.join("\n");
   }

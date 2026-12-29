@@ -349,8 +349,30 @@ def aviso_parpadeante(texto_aviso, size, segundo):
     return img
 
 
+def pagina_actualizaciones(data, now, size):
+    """Que hay por actualizar (o que se esta instalando). Solo se muestra cuando hay algo."""
+    W_, H = size
+    img = Image.new("1", size, 0)
+    d = ImageDraw.Draw(img)
+    a = data.get("actualizaciones") or {}
+    items = [i for i in a.get("items", []) if i.get("estado") in ("pendiente", "aplicando", "error")]
+    fs = fuente(10)
+    if a.get("fase") == "aplicando":
+        titulo = "Instalando..."
+    elif any(i.get("estado") == "error" for i in items):
+        titulo = "Fallo al actualizar"
+    else:
+        titulo = "%d actualizacion%s" % (len(items), "" if len(items) == 1 else "es")
+    texto(d, W_ // 2, 0 if H < 64 else 3, recortar(d, titulo, fuente(12), W_ - 4), fuente(12), centro=True)
+    nombres = ", ".join(str(i.get("nombre", "")) for i in items) or "-"
+    lineas = partir(nombres, d, fs, W_ - 8)[: max(1, (H - 18) // 11)]
+    for n, l in enumerate(lineas):
+        texto(d, W_ // 2, 18 + n * 11 if H >= 64 else 14 + n * 10, l, fs, centro=True)
+    return img
+
+
 PAGINAS = {"reloj": pagina_reloj, "sistema": pagina_sistema, "red": pagina_red, "ambiente": pagina_ambiente,
-           "wifi": pagina_wifi, "bluetooth": pagina_bluetooth, "grafica": pagina_grafica, "alarmas": pagina_alarmas, "salud": pagina_salud}
+           "wifi": pagina_wifi, "bluetooth": pagina_bluetooth, "grafica": pagina_grafica, "alarmas": pagina_alarmas, "salud": pagina_salud, "actualizaciones": pagina_actualizaciones}
 
 
 def render(nombre, data, now, size=(128, 64), desplazar=(0, 0)):

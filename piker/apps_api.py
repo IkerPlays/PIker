@@ -26,3 +26,14 @@ def instalar(req):
 @route("POST", "/api/apps/quitar")
 def quitar(req):
     return _lanzar("quitar", req)
+
+
+@route("POST", "/api/apps/abrir")
+def abrir(req):
+    try:
+        ok, msg = apps.abrir(req.body.get("id"))
+    except ValueError as e:
+        raise ApiError(400, str(e))
+    if not ok:
+        raise ApiError(409, msg)
+    return 200, {"ok": True, "mensaje": msg}
