@@ -241,7 +241,7 @@ Instala RetroArch, SuperTuxKart, Minetest y Moonlight. Si uno falla, el resto si
 2. Pestaña **Juegos**: dice qué está instalado.
 3. Elige **Gaming Mode** en el selector.
 
-**Importante:** **Steam no corre de forma nativa en la Pi 5** (es ARM). Para jugar a tu biblioteca usa **Moonlight** desde otro PC con Steam.
+**Importante:** **Steam no corre de forma nativa en la Pi 5** (es ARM). Para jugar a tu biblioteca usa **Moonlight** desde otro PC con Steam. Los pasos completos están en [Jugar desde tu PC (Sunshine y Moonlight)](Jugar-desde-tu-PC).
 
 ---
 
