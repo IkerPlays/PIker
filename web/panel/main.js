@@ -3,6 +3,13 @@
 (function () {
   var rail = document.getElementById("rail"), cont = document.getElementById("contenido");
   var activa = null, actual = null;
+  // panel?app=chat abre solo esa pestaña, a pantalla completa (las apps de escritorio usan esto)
+  var app = new URLSearchParams(location.search).get("app");
+  if (app && PIKER.tabs.some(function (x) { return x.id === app; })) {
+    PIKER.tabs = PIKER.tabs.filter(function (x) { return x.id === app; });
+    document.body.classList.add("modo-app");
+    document.title = "PIker · " + PIKER.tabs[0].titulo;
+  } else { app = null; }
   function mostrar(id) {
     var t = PIKER.tabs.find(function (x) { return x.id === id; }) || PIKER.tabs[0];
     if (!t) return;
@@ -11,7 +18,7 @@
     activa = t.id;
     Array.prototype.forEach.call(rail.children, function (b) { if (b.dataset.id === activa) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     actual = t.montar(cont) || null;
-    try { localStorage.setItem("piker-tab", activa); } catch (e) {}
+    if (!app) { try { localStorage.setItem("piker-tab", activa); } catch (e) {} }
     cont.scrollTop = 0;
   }
   PIKER.tabs.forEach(function (t) {
@@ -36,7 +43,7 @@
         .catch(function () { document.body.classList.remove("saliendo"); PIKER.aviso("No se pudo volver al selector"); });
     }, 1000);
   }
-  PIKER.api("GET", "/api/modo").then(function (m) {
+  if (!app) PIKER.api("GET", "/api/modo").then(function (m) {
     if (m && (m.modo === "system" || m.modo === "dev")) {
       rail.appendChild(PIKER.el("button", { type: "button", clase: "salir", "aria-label": "Salir al selector", onclick: salir }, [PIKER.icono("i-salir"), PIKER.el("span", { texto: "Salir" })]));
       if (m.modo === "dev" && !location.hash) mostrar("dev");
@@ -52,8 +59,8 @@
   }).catch(function () {});
   var guardada = null;
   try { guardada = localStorage.getItem("piker-tab"); } catch (e) {}
-  mostrar(location.hash.slice(1) || guardada || "inicio");
-  window.addEventListener("hashchange", function () { mostrar(location.hash.slice(1)); });
+  mostrar(app || location.hash.slice(1) || guardada || "inicio");
+  if (!app) window.addEventListener("hashchange", function () { mostrar(location.hash.slice(1)); });
   window.PIKER_MOSTRAR = mostrar;
 
   function vecino(d) {

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Chat con la IA (PIker)
+Comment=Conversaciones largas con la IA de la Pi, sin internet. Se guardan.
+Exec=/opt/piker/bin/piker-panel chat
+Icon=dialog-question
+Categories=AudioVideo;Utility;
+Terminal=false

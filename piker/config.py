@@ -30,14 +30,6 @@ DEFAULTS = {
     ("voz", "piper_model"): "",                             # ruta a una voz de Piper; si esta vacia se usa espeak-ng
     ("pihole", "url"): "http://127.0.0.1",                  # Pi-hole en esta misma Pi (solo se admiten direcciones locales)
     ("pihole", "password"): "",                             # solo hace falta con Pi-hole v6 para leer las estadisticas
-    ("mqtt", "enabled"): "false",                           # publica las medidas en un broker MQTT (Home Assistant, Mosquitto...)
-    ("mqtt", "host"): "",
-    ("mqtt", "port"): "1883",
-    ("mqtt", "user"): "",
-    ("mqtt", "password"): "",
-    ("mqtt", "prefix"): "piker",
-    ("mqtt", "every_s"): "60",
-    ("mqtt", "discovery"): "true",                          # avisa a Home Assistant de los sensores para que aparezcan solos
     ("kiosko", "widgets"): "reloj,ambiente,musica,alarmas,pihole,sistema",
     ("oled", "height"): "64",                   # 64 o 32
     ("oled", "rotate_s"): "6",

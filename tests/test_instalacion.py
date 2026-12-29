@@ -40,7 +40,7 @@ class Instalacion(unittest.TestCase):
     def test_scripts_con_sintaxis_valida(self):
         if not shutil.which("bash"):
             self.skipTest("sin bash")
-        for f in ("install.sh", "bin/piker-pantalla", "bin/piker-panel", "bin/piker-selector", "bin/piker-modo", "bin/piker-gaming-instalar", "bin/piker-voz-instalar", "bin/piker-pihole-instalar", "bin/piker-jellyfin-instalar"):
+        for f in ("install.sh", "bin/piker-pantalla", "bin/piker-panel", "bin/piker-selector", "bin/piker-modo", "bin/piker-gaming-instalar", "bin/piker-voz-instalar", "bin/piker-pihole-instalar"):
             r = subprocess.run(["bash", "-n", os.path.join(RAIZ, f)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, "%s: %s" % (f, r.stderr))
             self.assertTrue(os.access(os.path.join(RAIZ, f), os.X_OK), f + " no es ejecutable")

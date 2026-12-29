@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Música (PIker)
+Comment=Reproductor de música que sigue sonando en segundo plano
+Exec=/opt/piker/bin/piker-panel musica
+Icon=multimedia-player
+Categories=AudioVideo;Utility;
+Terminal=false

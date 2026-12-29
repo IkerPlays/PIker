@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Abre el panel de PIker en una ventana de Chromium (modo aplicacion, sin barra de direcciones).
+#   piker-panel            el panel completo
+#   piker-panel chat       solo una pestaña, a pantalla completa, como si fuera una app (chat, musica, actualizaciones...)
 PUERTO="${PIKER_PORT:-8080}"
+APP="${1:-}"
+case "$APP" in ""|*[!a-z]*) [ -z "$APP" ] || { echo "Nombre de app no valido: $APP" >&2; exit 1; } ;; esac
 NAV="$(command -v chromium-browser || command -v chromium || true)"
 [ -n "$NAV" ] || { echo "No encuentro Chromium (sudo apt install chromium-browser)" >&2; exit 1; }
-# Solo una ventana del panel a la vez: si ya esta abierta, no abre otra.
-pgrep -f "app=http://127.0.0.1:${PUERTO}/panel" >/dev/null && exit 0
-exec "$NAV" --app="http://127.0.0.1:${PUERTO}/panel" --user-data-dir="${HOME}/.config/piker-panel" \
+if [ -n "$APP" ]; then URL="http://127.0.0.1:${PUERTO}/panel?app=${APP}"; PERFIL="${HOME}/.config/piker-app-${APP}"
+else URL="http://127.0.0.1:${PUERTO}/panel"; PERFIL="${HOME}/.config/piker-panel"; fi
+# Solo una ventana de cada una a la vez: si ya esta abierta, no abre otra.
+PATRON="--app=$(printf %s "$URL" | sed 's/[.?]/[&]/g')( |\$)"
+pgrep -f -- "$PATRON" >/dev/null && exit 0
+exec "$NAV" --app="$URL" --user-data-dir="$PERFIL" \
   --noerrdialogs --no-first-run --overscroll-history-navigation=0 --disable-pinch --touch-events=enabled
