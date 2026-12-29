@@ -368,3 +368,40 @@ class OrdenesDeVoz(unittest.TestCase):
             self.assertIn("mpv", ordenes.ejecutar({"accion": "musica", "que": "play"}, ctx))
         finally:
             reproductor.R.which = antes
+
+
+class VozPorTitulo(ColaYLetras):
+    def ctx(self):
+        from piker.voz import contexto
+        antes = reproductor.R
+        reproductor.R = self.r
+        self.addCleanup(setattr, reproductor, "R", antes)
+        return contexto.Contexto(self.cp)
+
+    def test_interpretar(self):
+        from piker.voz import ordenes
+        casos = {"pon la canción dos tres": ("buscar", "dos tres", "ahora"), "reproduce la canción uno a continuación": ("buscar", "uno", "siguiente"),
+                 "añade la canción suelta a la cola": ("buscar", "suelta", "cola"), "pon la canción uno en la cola": ("buscar", "uno", "cola"),
+                 "mete la canción uno": ("buscar", "uno", "cola")}
+        for texto, (que, titulo, modo) in casos.items():
+            self.assertEqual(ordenes.interpretar(texto), {"accion": "musica", "que": que, "titulo": titulo, "modo": modo}, texto)
+        for texto in ("qué suena", "qué canción suena ahora", "cómo se llama esta canción"):
+            self.assertEqual(ordenes.interpretar(texto), {"accion": "musica", "que": "cual"}, texto)
+        self.assertEqual(ordenes.interpretar("pon música"), {"accion": "musica", "que": "play"})        # lo de antes sigue igual
+
+    def test_ejecutar_busca_por_titulo(self):
+        from piker.voz import ordenes
+        c = self.ctx()
+        self.assertIn("Sonará a continuación: dos tres", ordenes.ejecutar(ordenes.interpretar("pon la canción dos tres a continuación"), c))
+        self.assertEqual(self.nombres(), ["uno", "dos tres", "suelta"])
+        self.assertIn("Añadida a la cola: uno", ordenes.ejecutar(ordenes.interpretar("añade la canción uno a la cola"), c))
+        self.assertEqual(self.nombres()[-1], "uno")
+        self.assertIn("No encuentro", ordenes.ejecutar(ordenes.interpretar("pon la canción zzz"), c))
+        self.assertIn("Pongo suelta", ordenes.ejecutar(ordenes.interpretar("pon la canción suelta"), c))
+        self.assertEqual(self.nombres(), ["suelta"])
+        self.assertIn("Suena", ordenes.ejecutar(ordenes.interpretar("qué suena"), c))
+
+    def test_que_suena_sin_musica(self):
+        from piker.voz import ordenes
+        self.mpv.props["idle-active"] = True
+        self.assertIn("No suena nada", ordenes.ejecutar({"accion": "musica", "que": "cual"}, self.ctx()))

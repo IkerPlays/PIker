@@ -94,6 +94,21 @@ def interpretar(texto):
     t = normalizar(texto)
     if not t:
         return None
+    if re.search(r"^(que|cual)\b.*\b(suena|cancion es|esta sonando)\b", t) or re.match(r"^como se llama (esta|la) cancion\b", t):
+        return {"accion": "musica", "que": "cual"}
+    m = re.match(r"^(?:pon|ponme|reproduce|reproduceme|toca|anade|agrega|mete)\s+(?:la\s+)?(?:cancion|tema)\s+(.+)$", t)
+    if m:                                                     # «pon la canción X», «añade la canción X a la cola», «... a continuación»
+        resto = m.group(1)
+        modo = "ahora"
+        if re.search(r"\b(a continuacion|despues|a seguir|la siguiente|siguiente)\s*$", resto):
+            modo = "siguiente"
+            resto = re.sub(r"\s*\b(a continuacion|despues|a seguir|la siguiente|siguiente)\s*$", "", resto)
+        elif re.search(r"\b(a|en) la cola\s*$", resto) or t.startswith(("anade", "agrega", "mete")):
+            modo = "cola"
+            resto = re.sub(r"\s*\b(a|en) la cola\s*$", "", resto)
+        resto = resto.strip()
+        if resto:
+            return {"accion": "musica", "que": "buscar", "titulo": resto[:80], "modo": modo}
     if re.search(r"\b(musica|cancion|canciones)\b", t) and not re.search(r"\b(volumen|brillo|alarma|temporizador|nota)\b", t) \
             and not re.match(r"^(anota|apunta|apuntame|anotame|recuerdame)\b", t):
         if re.search(r"\b(siguiente|salta|otra|proxima|cambia)\b", t):
@@ -222,6 +237,8 @@ def ejecutar(orden, ctx):
     if a == "posponer":
         return "Pospuesta cinco minutos." if ctx.posponer() else "No hay ninguna alarma sonando."
     if a == "musica":
+        if orden["que"] == "buscar":
+            return ctx.musica_buscar(orden["titulo"], orden.get("modo", "ahora"))
         return ctx.musica(orden["que"])
     if a == "volumen":
         return ctx.volumen(orden)

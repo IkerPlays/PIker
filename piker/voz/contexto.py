@@ -116,6 +116,31 @@ class Contexto:
             txt += " Hoy hay un %d por ciento de probabilidad de lluvia." % round(hoy["lluvia_pct"])
         return txt
 
+    def musica_buscar(self, titulo, modo):
+        """«Pon la cancion X»: busca por el titulo (todas las palabras) y la reproduce, la pone a continuacion o la anade a la cola."""
+        from .ordenes import normalizar
+        try:
+            if not reproductor.R.disponible():
+                return "Falta instalar mpv para la música: sudo apt install mpv."
+            palabras = normalizar(titulo).split()
+            candidatas = []
+            for p in reproductor.biblioteca(self.cp, self.env):
+                tx = normalizar(p["titulo"] + " " + p["carpeta"])
+                if palabras and all(w in tx.split() or w in tx for w in palabras):
+                    candidatas.append(p)
+            if not candidatas:
+                return "No encuentro ninguna canción que se llame %s." % titulo
+            p = min(candidatas, key=lambda x: len(x["titulo"]))
+            if modo in ("siguiente", "cola") and reproductor.activo():
+                reproductor.anadir([p["id"]], modo == "siguiente", self.cp, self.env)
+                return "Sonará a continuación: %s." % p["titulo"] if modo == "siguiente" else "Añadida a la cola: %s." % p["titulo"]
+            reproductor.reproducir([p["id"]], 0, self.cp, self.env)
+            return "Pongo %s." % p["titulo"]
+        except ValueError as e:
+            return str(e)
+        except OSError:
+            return "No pude controlar la música."
+
     def musica(self, que):
         """Controla el reproductor de musica de PIker (el que suena en segundo plano)."""
         try:
@@ -130,6 +155,10 @@ class Contexto:
                     return "Sigue la música."
                 reproductor.reproducir_todo(self.cp, self.env, aleatorio=True)
                 return "Pongo música en orden aleatorio."
+            if que == "cual":
+                if not reproductor.activo():
+                    return "No suena nada ahora mismo."
+                return "Suena %s." % (reproductor.R.prop("media-title", "") or "una canción sin título")
             if not reproductor.activo():
                 return "No hay música sonando."
             {"siguiente": reproductor.siguiente, "anterior": reproductor.anterior, "parar": reproductor.parar,

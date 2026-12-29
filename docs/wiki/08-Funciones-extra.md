@@ -116,7 +116,7 @@ Solo para pruebas rápidas sin IA: `sudo /opt/piker/bin/piker-voz-instalar --sin
 
 **Letras:** deja un archivo con el **mismo nombre** junto a la canción (`cancion.mp3` y `cancion.lrc`, o `cancion.txt`). Con `.lrc` la letra va **sincronizada** y se resalta la línea que suena; con `.txt` se ve entera. PIker no descarga letras de internet: las pones tú.
 
-**Por voz:** «pon música», «música aleatoria», «siguiente», «anterior», «pausa», «para la música».
+**Por voz:** «pon música», «música aleatoria», «siguiente», «anterior», «pausa», «para la música». También por nombre: «pon la canción *X*», «pon la canción *X* a continuación», «añade la canción *X* a la cola» y «qué suena».
 
 **Otras carpetas:** en `piker.conf`, `[musica]` → `carpetas = /mnt/ssd/Música, /otra/carpeta`.
 
