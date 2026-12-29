@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala lo que necesita el asistente de voz: espeak-ng (voz), Whisper (entender) y, si quieres, Ollama (IA local).
-#   sudo /opt/piker/bin/piker-voz-instalar            voz + Whisper
-#   sudo /opt/piker/bin/piker-voz-instalar --ia       ademas Ollama y el modelo de piker.conf (descarga ~1 GB)
+#   sudo /opt/piker/bin/piker-voz-instalar            voz + Whisper + IA local (Ollama y el modelo de piker.conf, ~1 GB)
+#   sudo /opt/piker/bin/piker-voz-instalar --sin-ia   solo voz + Whisper (sin IA; para pruebas)
 set -u
 [ "$(id -u)" = 0 ] || { echo "Ejecuta con sudo: sudo $0" >&2; exit 1; }
 VENV=/opt/piker/venv
@@ -17,16 +17,18 @@ echo "==> Whisper (faster-whisper) en un entorno aparte: $VENV"
 python3 -m venv "$VENV" && "$VENV/bin/pip" install --quiet faster-whisper || { echo "No pude instalar faster-whisper (hace falta internet)"; exit 1; }
 echo "==> Descargando el modelo de Whisper ($MODELO_WHISPER), solo la primera vez"
 "$VENV/bin/python" -c "from faster_whisper import WhisperModel; WhisperModel('$MODELO_WHISPER', device='cpu', compute_type='int8')" || echo "Aviso: no pude descargar el modelo; se bajara al usarlo por primera vez"
-if [ "${1:-}" = "--ia" ]; then
-  echo "==> Ollama (IA local)"
+if [ "${1:-}" != "--sin-ia" ]; then
+  echo "==> Ollama (IA local, obligatoria: la Pi responde sin internet)"
   if ! command -v ollama >/dev/null; then
-    echo "Ollama se instala con su script oficial (https://ollama.com/install.sh). Lo descargo y te lo enseño antes de ejecutarlo."
-    curl -fsSL https://ollama.com/install.sh -o /tmp/ollama-install.sh || { echo "No pude descargar el instalador"; exit 1; }
-    echo "--- Instalador descargado en /tmp/ollama-install.sh. Revisalo y ejecutalo tu:  sudo sh /tmp/ollama-install.sh"
-    echo "--- Luego vuelve a ejecutar:  sudo $0 --ia"
-    exit 0
+    curl -fsSL https://ollama.com/install.sh -o /root/ollama-install.sh || { echo "No pude descargar el instalador de Ollama (hace falta internet)"; exit 1; }
+    chmod 600 /root/ollama-install.sh
+    echo "Ejecuto el instalador oficial de Ollama (copia guardada en /root/ollama-install.sh por si quieres revisarla)."
+    sh /root/ollama-install.sh || { echo "Fallo la instalacion de Ollama. Mira el error de arriba y vuelve a ejecutar este script."; exit 1; }
   fi
-  ollama pull "$MODELO_IA" || echo "Aviso: no pude bajar el modelo $MODELO_IA"
+  systemctl enable --now ollama 2>/dev/null || true
+  echo "==> Modelo $MODELO_IA (descarga de ~1 GB, solo la primera vez)"
+  for i in 1 2 3 4 5 6 7 8 9 10; do ollama list >/dev/null 2>&1 && break; sleep 2; done
+  ollama pull "$MODELO_IA" || { echo "No pude bajar el modelo $MODELO_IA. Comprueba internet y espacio, y vuelve a ejecutar este script."; exit 1; }
 fi
 echo
 echo "Listo. Abre la pestaña Voz del panel."

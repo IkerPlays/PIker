@@ -20,7 +20,7 @@ class Primeros(unittest.TestCase):
 
     def test_lista_completa_y_sin_excepciones(self):
         r = primeros.todo(self.cp, run=lambda c, **k: (_ for _ in ()).throw(OSError("x")), which=lambda n: None)
-        self.assertEqual(r["total"], 9)
+        self.assertEqual(r["total"], 10)
         self.assertEqual([p["id"] for p in r["pasos"]], [p[0] for p in primeros.PASOS])
         for p in r["pasos"]:
             for k in ("titulo", "texto", "estado", "listo", "detalle", "consejo"):
@@ -65,7 +65,7 @@ class Api(test_api.Api):
     def test_rutas(self):
         self.assertEqual(self.pedir("/api/primeros/resumen")[1], {"completado": False})
         c, d = self.pedir("/api/primeros")
-        self.assertEqual((c, d["total"]), (200, 9))
+        self.assertEqual((c, d["total"]), (200, 10))
         self.assertEqual(self.post("/api/primeros/omitir", {"id": "sensor"})[0], 200)
         self.assertEqual(self.post("/api/primeros/omitir", {"id": "zzz"})[0], 404)
         self.assertEqual(self.post("/api/primeros/omitir", {"id": 5})[0], 400)
@@ -75,3 +75,14 @@ class Api(test_api.Api):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PasoIA(unittest.TestCase):
+    def test_ia_falla_si_ollama_no_responde(self):
+        import configparser
+        from piker import primeros as p
+        cp = configparser.ConfigParser()
+        cp.read_dict({"voz": {"ia": "true", "ollama_url": "http://127.0.0.1:1", "ollama_model": "x"}})
+        r = p._ia(cp)
+        self.assertEqual(r["estado"], "fallo")
+        self.assertIn("piker-voz-instalar", r["consejo"])

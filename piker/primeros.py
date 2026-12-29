@@ -5,6 +5,7 @@ import shutil
 import subprocess
 
 from . import config, diagnostico, sysinfo, system
+from .voz import ia
 
 PASOS = [
     ("servicios", "Servicios de PIker", "Tres servicios hacen funcionar PIker: el panel, la pantalla pequeña y el sensor. Tienen que estar en marcha.", "dev", True),
@@ -14,6 +15,7 @@ PASOS = [
     ("sensor", "Sensor BME280", "Mide temperatura, humedad y presión. Tiene que aparecer en la dirección 76 o 77. Si todavía no lo tienes, omite este paso.", "ambiente", False),
     ("wifi", "Wi-Fi", "Conéctate a tu red. Si usas cable, omite este paso.", "wifi", False),
     ("audio", "Audio y micrófono", "Para la voz y las alarmas. Conecta el adaptador USB y prueba el micrófono en la pestaña Audio.", "audio", False),
+    ("ia", "IA local (sin internet)", "La voz contesta con una IA que corre dentro de la Pi. Se instala con: sudo /opt/piker/bin/piker-voz-instalar (descarga Whisper, Ollama y el modelo, unos 1,5 GB).", "voz", True),
     ("tactil", "Pantalla táctil", "Su cable USB va aparte del HDMI. Si no responde al tacto, revísalo.", None, False),
     ("copia", "Primera copia de seguridad", "Cuando todo esté a tu gusto, guarda una copia de la configuración para poder volver a ella.", "sistema", True),
 ]
@@ -54,12 +56,21 @@ def _copia(cp, env):
                           "Ya hay una copia." if system.list_backups(cp, env) else "Todavía no hay ninguna.", "Pulsa «Hacer copia ahora» en la pestaña Sistema.")
 
 
+def _ia(cp):
+    url = config.get(cp, "voz", "ollama_url")
+    if not config.get_bool(cp, "voz", "ia"):
+        return diagnostico._r("ia", "IA local", "aviso", "La IA está desactivada en piker.conf ([voz] ia = false).", "Pon ia = true y reinicia PIker.")
+    if not ia.disponible(url):
+        return diagnostico._r("ia", "IA local", "fallo", "Ollama no responde en esta Pi.", "Ejecuta: sudo /opt/piker/bin/piker-voz-instalar")
+    return diagnostico._r("ia", "IA local", "ok", "Ollama responde. Modelo: %s." % config.get(cp, "voz", "ollama_model"))
+
+
 def comprobar(id_, cp, snap, env=None, run=subprocess.run, which=shutil.which):
     f = {
         "servicios": lambda: diagnostico.servicios(run, which), "fuente": lambda: diagnostico.alimentacion(snap, cp),
         "i2c": lambda: diagnostico.i2c(cp, run, which), "oled": lambda: diagnostico.oled(cp, env),
         "sensor": lambda: diagnostico.sensor(cp, env), "wifi": lambda: diagnostico.wifi_(cp, run),
-        "audio": lambda: diagnostico.audio_(cp, run), "tactil": diagnostico.tactil, "copia": lambda: _copia(cp, env),
+        "audio": lambda: diagnostico.audio_(cp, run), "ia": lambda: _ia(cp), "tactil": diagnostico.tactil, "copia": lambda: _copia(cp, env),
     }[id_]
     try:
         return f()

@@ -60,7 +60,7 @@ Cambias la línea, pulsas `Ctrl+O`, Intro, `Ctrl+X`. Después reinicia PIker: `s
 
 **Qué es:** hablas y PIker te entiende y te responde. Todo corre en la propia Pi, sin enviar audio fuera.
 
-**Qué necesitas:** micrófono (el de la cámara sirve), altavoz, y **espacio y paciencia**: la primera instalación descarga modelos (cientos de MB; con la IA, 1 GB más).
+**Qué necesitas:** micrófono (el de la cámara sirve), altavoz, internet **solo para instalar**, 2-3 GB libres y paciencia: la primera instalación descarga Whisper y la IA.
 
 **Pasos**
 1. Instala (con internet):
@@ -69,16 +69,17 @@ Cambias la línea, pulsas `Ctrl+O`, Intro, `Ctrl+X`. Después reinicia PIker: `s
 sudo /opt/piker/bin/piker-voz-instalar
 ```
 
-Instala la voz (espeak-ng) y Whisper, que es lo que entiende lo que dices. Tarda unos minutos.
+Instala la voz (espeak-ng), Whisper (entiende lo que dices) y la **IA local** (Ollama con el modelo `qwen2.5:1.5b`, ~1 GB). La IA es **obligatoria** y funciona **sin internet** una vez descargada. Descarga el instalador oficial de Ollama, lo ejecuta y guarda una copia en `/root/ollama-install.sh`. Tarda bastante la primera vez; necesita internet y 2-3 GB libres.
 
-2. **Opcional, IA local** para preguntas libres: `sudo /opt/piker/bin/piker-voz-instalar --ia`. Te descarga el instalador de Ollama y **te pide que lo revises** antes: lee lo que dice la pantalla y ejecuta tú el comando que indica. Después vuelve a ejecutar el mismo `--ia`.
-3. Abre la pestaña **Voz**.
-4. Escribe una orden en el cuadro y pulsa **Enviar** (es la forma más segura de empezar).
-5. Para hablar, pulsa el **botón del micrófono**. Verás **«Escuchando… habla ahora.»** durante 5 segundos. Habla claro y cerca.
+Solo para pruebas rápidas sin IA: `sudo /opt/piker/bin/piker-voz-instalar --sin-ia`.
+
+2. Abre la pestaña **Voz**. Si falta algo, te lo dice en rojo; no debe poner «IA local (Ollama)».
+3. Escribe una orden en el cuadro y pulsa **Enviar** (es la forma más segura de empezar).
+4. Para hablar, pulsa el **botón del micrófono**. Verás **«Escuchando… habla ahora.»** durante 5 segundos. Habla claro y cerca.
 
 **Órdenes de ejemplo (de la propia pestaña):** «Pon un temporizador de cinco minutos», «Despiértame a las siete y media», «Pon el brillo al cincuenta», «Activa el modo noche». También «anota comprar leche» y «qué tiempo hace».
 
-**Cómo saber que funciona:** escribe «pon un temporizador de un minuto» y pulsa Enviar. Debe contestar y aparecer en **Alarmas**.
+**Cómo saber que funciona:** escribe «pon un temporizador de un minuto» y pulsa Enviar. Debe contestar y aparecer en **Alarmas**. Para la IA, escribe una pregunta libre («¿cuántos días tiene febrero?»): debe contestar con texto. Comprueba también en terminal: `ollama list` debe mostrar `qwen2.5:1.5b`.
 
 **Si falla**
 - No te entiende: acércate al micro, mira en **Audio** que la entrada es la correcta.

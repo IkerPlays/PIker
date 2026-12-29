@@ -147,7 +147,7 @@ El selector se maneja con las flechas y Intro, o con un mando (cruceta o palanca
 
 ## Asistente de voz: instalación
 
-Las órdenes escritas funcionan sin instalar nada. Para hablar: `sudo /opt/piker/bin/piker-voz-instalar` (instala espeak-ng, el micrófono y Whisper en un entorno aparte, `/opt/piker/venv`, y baja el modelo la primera vez). Para la IA local: `sudo /opt/piker/bin/piker-voz-instalar --ia`, que descarga el instalador oficial de Ollama y te lo deja para que lo revises y lo ejecutes tú. Los modelos se eligen en la sección `[voz]` de `piker.conf` (`whisper_model`: tiny, base o small; `ollama_model`). La IA solo acepta una dirección de esta misma Pi y solo contesta con texto: nunca ejecuta nada. Las alarmas por voz se repiten cada semana ese día; se borran desde la pestaña Alarmas.
+Las órdenes escritas funcionan sin instalar nada. Para hablar: `sudo /opt/piker/bin/piker-voz-instalar` (instala espeak-ng, el micrófono, Whisper en un entorno aparte, `/opt/piker/venv`, y la **IA local obligatoria**: Ollama y su modelo, todo sin internet después de la descarga). Ejecuta el instalador oficial de Ollama y guarda una copia en `/root/ollama-install.sh`. Solo para pruebas: `--sin-ia`. Los modelos se eligen en la sección `[voz]` de `piker.conf` (`whisper_model`: tiny, base o small; `ollama_model`). La IA solo acepta una dirección de esta misma Pi y solo contesta con texto: nunca ejecuta nada. Las alarmas por voz se repiten cada semana ese día; se borran desde la pestaña Alarmas.
 
 ## Gaming Mode: aplicaciones
 

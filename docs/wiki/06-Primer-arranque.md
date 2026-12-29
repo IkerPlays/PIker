@@ -17,7 +17,7 @@ Como es la primera vez, se abre solo la pestaña **Primeros pasos**.
 
 ## Paso 2. La pestaña «Primeros pasos»
 
-Es una lista de 9 pasos. Cada uno se marca solo cuando su comprobación pasa:
+Es una lista de 10 pasos. Cada uno se marca solo cuando su comprobación pasa:
 
 | # | Paso | Qué comprueba |
 |---|---|---|
@@ -28,8 +28,9 @@ Es una lista de 9 pasos. Cada uno se marca solo cuando su comprobación pasa:
 | 5 | Sensor BME280 | Que haya medidas recientes |
 | 6 | Wi-Fi | Que estés conectado |
 | 7 | Audio y micrófono | Que haya salida y micrófono |
-| 8 | Pantalla táctil | Que el sistema la vea |
-| 9 | Primera copia de seguridad | Que exista al menos una copia |
+| 8 | IA local | Que Ollama responda (la voz la necesita; se instala con `piker-voz-instalar`) |
+| 9 | Pantalla táctil | Que el sistema la vea |
+| 10 | Primera copia de seguridad | Que exista al menos una copia |
 
 Cada tarjeta dice **Hecho**, **Pendiente**, **Falla** u **Omitido**:
 
@@ -57,7 +58,7 @@ Así tendrás una copia de tu configuración para volver atrás si algo se rompe
 
 ## Paso 5. Terminar
 
-Cuando los 9 pasos estén en verde (o omitidos), pulsa **Terminar y no mostrar más**. Podrás volver a la pestaña cuando quieras.
+Cuando los 10 pasos estén en verde (o omitidos), pulsa **Terminar y no mostrar más**. Podrás volver a la pestaña cuando quieras.
 
 ## Qué hacer si la pantalla pequeña no se enciende
 
