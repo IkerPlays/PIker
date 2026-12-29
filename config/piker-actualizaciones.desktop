@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Actualizaciones de PIker
+Comment=Qué hay por actualizar (PIker, Pi-hole, aplicaciones y sistema)
+Exec=/opt/piker/bin/piker-panel actualizaciones
+Icon=system-software-update
+Categories=System;
+Terminal=false

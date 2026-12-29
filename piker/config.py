@@ -30,6 +30,10 @@ DEFAULTS = {
     ("voz", "piper_model"): "",                             # ruta a una voz de Piper; si esta vacia se usa espeak-ng
     ("pihole", "url"): "http://127.0.0.1",                  # Pi-hole en esta misma Pi (solo se admiten direcciones locales)
     ("pihole", "password"): "",                             # solo hace falta con Pi-hole v6 para leer las estadisticas
+    ("actualizar", "automatico"): "true",                    # descarga e instala solo lo que haya nuevo (PIker, Pi-hole, aplicaciones, sistema)
+    ("actualizar", "revisar_min"): "30",                     # cada cuantos minutos pregunta si hay novedades (ademas de al arrancar)
+    ("actualizar", "abrir_panel"): "true",                   # abre la ventana «Actualizaciones» cuando haya algo
+    ("actualizar", "componentes"): "piker,pihole,apps,sistema",
     ("musica", "carpetas"): "",                              # carpetas con tu musica, separadas por comas (vacio = las habituales)
     ("musica", "volumen"): "70",                             # volumen inicial del reproductor (0-130)
     ("kiosko", "widgets"): "reloj,ambiente,musica,alarmas,pihole,sistema",

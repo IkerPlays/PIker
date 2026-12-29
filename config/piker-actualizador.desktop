@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PIker actualizador
+Comment=Avisa cuando hay actualizaciones y abre el panel
+Exec=/opt/piker/bin/piker-actualizador-aviso
+NoDisplay=true
+Terminal=false

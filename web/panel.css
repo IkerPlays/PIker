@@ -172,3 +172,12 @@ body.modo-app .contenido { padding: 14px 18px; }
 .mus-pista { display: grid; gap: 1px; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); font: inherit; cursor: pointer; min-height: 46px; }
 .mus-pista small { color: var(--suave); }
 body.modo-app .mus-lista { max-height: 36vh; }
+/* Actualizaciones */
+.act-lista { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.act-item { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--borde); background: var(--tarjeta); }
+.act-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.act-chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.1); }
+.act-aplicando .act-chip { background: rgba(120,140,255,.35); }
+.act-hecho .act-chip { background: rgba(80,200,140,.3); }
+.act-error .act-chip { background: rgba(255,110,110,.35); }
+.act-registro { max-height: 30vh; overflow: auto; padding: 10px; border-radius: 10px; background: rgba(0,0,0,.35); font-size: 12px; white-space: pre-wrap; }

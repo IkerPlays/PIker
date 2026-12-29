@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Vigia de actualizaciones (corre en tu sesion, al iniciar el escritorio).
+Cada 30 segundos mira el estado del actualizador de PIker (es una consulta local, muy barata) y, si hay algo que actualizar o se esta
+instalando, abre la ventana «Actualizaciones». Cuando todo esta al dia, la cierra sola. Si la cierras tu, no la vuelve a abrir
+para esa misma lista de novedades."""
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+
+BASE = "http://127.0.0.1:%s" % os.environ.get("PIKER_PORT", "8080")
+AQUI = os.path.dirname(os.path.abspath(__file__))
+CADA = int(os.environ.get("PIKER_AVISO_CADA", "30"))
+
+
+def estado():
+    try:
+        with urllib.request.urlopen(BASE + "/api/actualizador", timeout=5) as r:
+            return json.loads(r.read().decode())
+    except (OSError, ValueError):
+        return None
+
+
+def firma(d):
+    return json.dumps([(i.get("id"), i.get("detalle")) for i in d.get("items", []) if i.get("estado") in ("pendiente", "aplicando")], sort_keys=True)
+
+
+def hay_trabajo(d):
+    return d.get("fase") in ("pendiente", "aplicando") or any(i.get("estado") in ("pendiente", "aplicando") for i in d.get("items", []))
+
+
+def abrir():
+    return subprocess.Popen([os.path.join(AQUI, "piker-panel"), "actualizaciones"], start_new_session=True,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def cerrar(p):
+    try:
+        os.killpg(os.getpgid(p.pid), signal.SIGTERM)
+    except (OSError, ProcessLookupError):
+        pass
+
+
+class Vigia:
+    def __init__(self, abrir_fn=abrir, cerrar_fn=cerrar, reloj=time.time):
+        self.abrir_fn, self.cerrar_fn, self.reloj = abrir_fn, cerrar_fn, reloj
+        self.ventana = None
+        self.abierta_para = None                     # lista de novedades para la que ya se abrio la ventana
+        self.cerrada_a_mano = None
+        self.libre_desde = None
+
+    def paso(self, d):
+        if d is None or not d.get("ajustes", {}).get("abrir_panel", True):
+            return
+        f = firma(d)
+        if self.ventana is not None and self.ventana.poll() is not None:     # la cerraron
+            self.cerrada_a_mano = self.abierta_para
+            self.ventana = None
+        if hay_trabajo(d):
+            self.libre_desde = None
+            if self.ventana is None and f != self.cerrada_a_mano:
+                self.ventana = self.abrir_fn()
+                self.abierta_para = f
+            return
+        self.cerrada_a_mano = None
+        if self.ventana is not None and d.get("fase") == "al_dia":           # si hubo errores, la ventana se queda para que los veas
+            self.libre_desde = self.libre_desde or self.reloj()
+            if self.reloj() - self.libre_desde > 20:                         # 20 s mostrando «todo al dia» y se cierra
+                self.cerrar_fn(self.ventana)
+                self.ventana, self.libre_desde = None, None
+
+
+def main():
+    v = Vigia()
+    while True:
+        v.paso(estado())
+        time.sleep(CADA)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(0)

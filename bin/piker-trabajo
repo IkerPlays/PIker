@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Ejecuta un trabajo largo (actualizar, instalar apps...) y apunta su estado y su registro en /var/lib/piker.
+# Lo lanza el servidor con systemd-run, asi corre fuera del servicio de PIker (con permisos completos y sin morir si PIker se reinicia).
+#   piker-trabajo NOMBRE -- comando argumentos...
+set -u
+NOMBRE="${1:-}"
+shift || true
+[ "${1:-}" = "--" ] && shift
+case "$NOMBRE" in ""|*[!a-z0-9-]*) echo "Nombre de trabajo no valido" >&2; exit 2 ;; esac
+[ $# -gt 0 ] || { echo "Falta el comando" >&2; exit 2; }
+D="${PIKER_STATE_DIR:-/var/lib/piker}"
+mkdir -p "$D"
+LOG="$D/trabajo-$NOMBRE.log"
+ST="$D/trabajo-$NOMBRE.json"
+INI="$(date +%s)"
+printf '{"estado": "en_marcha", "inicio": %s}\n' "$INI" > "$ST"
+: > "$LOG"
+"$@" >> "$LOG" 2>&1
+RC=$?
+if [ "$RC" = 0 ]; then E=ok; else E=error; fi
+printf '{"estado": "%s", "codigo": %s, "inicio": %s, "fin": %s}\n' "$E" "$RC" "$INI" "$(date +%s)" > "$ST"
+exit "$RC"
