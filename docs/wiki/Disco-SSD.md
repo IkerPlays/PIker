@@ -124,6 +124,10 @@ Guarda (`Ctrl+O`, Intro, `Ctrl+X`) y reinicia PIker: `sudo systemctl restart pik
 
 Si el SSD está en `/mnt/ssd/Música`, las canciones aparecen en la app Música sin hacer nada más (también busca en `/mnt/*/Música`).
 
+## Ver el espacio libre
+
+En el panel, pestaña **Tarjeta SD**, arriba aparece **Espacio en disco** con una barra por cada disco (la microSD, el SSD y las memorias USB). Si un disco pasa del 90 % se pone en rojo, y si el SSD está en `/etc/fstab` pero no está conectado, te avisa.
+
 ## Paso 4. Quitarlo de forma segura
 
 Nunca lo desenchufes mientras se escribe. Antes:

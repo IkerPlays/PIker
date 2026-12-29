@@ -43,3 +43,9 @@ def expulsar(req):
     if not ok:
         raise ApiError(400, msg)
     return 200, {"ok": True, "mensaje": msg}
+
+
+@route("GET", "/api/discos")
+def discos(req):
+    from . import discos as _d
+    return 200, _d.estado()

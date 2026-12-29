@@ -192,3 +192,7 @@ body.modo-app .mus-lista { max-height: 36vh; }
 .mus-linea { padding: 3px 0; color: var(--suave); font-size: 17px; line-height: 1.35; transition: color .2s, transform .2s; }
 .mus-ahora { color: var(--texto); font-weight: 700; transform: scale(1.04); }
 @media (prefers-reduced-motion: reduce) { .mus-linea { transition: none; } .mus-ahora { transform: none; } }
+/* Espacio en disco */
+.mus-barra-uso { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 8px; }
+.uso-relleno { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #5b7cff, #b48cff); }
+.uso-lleno { background: #e0525e; }
