@@ -10,6 +10,8 @@ ExecStart=/usr/bin/python3 -m piker.server
 StateDirectory=piker
 Environment=PIKER_STATE=/var/lib/piker/estado.json
 Restart=on-failure
+# La musica (mpv) y el resto de procesos hijos siguen sonando si PIker se reinicia (por ejemplo al actualizarse)
+KillMode=process
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

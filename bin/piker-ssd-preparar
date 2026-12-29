@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Prepara un SSD (o disco USB) para datos: lo formatea (BORRA TODO), lo monta en /mnt/ssd y lo deja fijo en /etc/fstab.
+#   sudo /opt/piker/bin/piker-ssd-preparar            asistente con confirmaciones
+#   sudo /opt/piker/bin/piker-ssd-preparar --lista    solo muestra los discos que se podrian preparar (no toca nada)
+set -u
+AQUI="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$AQUI" exec python3 -m piker.ssd "$@"
