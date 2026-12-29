@@ -83,3 +83,58 @@ def poner(activo, minutos=0, run=subprocess.run, which=shutil.which):
     except (OSError, subprocess.SubprocessError):
         return False, "No pude hablar con Pi-hole."
     return r.returncode == 0, "" if r.returncode == 0 else ((r.stderr or r.stdout or "error").strip()[:200])
+
+
+# ---- asistente: comprueba lo que suele salir mal al montar Pi-hole ----
+
+def _sal(run, cmd, timeout=8):
+    try:
+        r = run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None, ""
+    return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+
+
+def comprobar(run=subprocess.run, which=shutil.which):
+    """Lista de comprobaciones [{id, titulo, estado: ok|aviso|error|info, detalle, ayuda}]. No cambia nada."""
+    out = []
+    ins = instalado(which)
+    out.append({"id": "instalado", "titulo": "Pi-hole instalado", "estado": "ok" if ins else "error",
+                "detalle": "Pi-hole está instalado." if ins else "No se encuentra el comando pihole.",
+                "ayuda": "" if ins else "Instálalo con: sudo /opt/piker/bin/piker-pihole-instalar (guía: wiki, «Pi-hole paso a paso»)."})
+    rc, txt = _sal(run, ["hostname", "-I"])
+    ips = [x for x in txt.split() if x.count(".") == 3] if rc == 0 else []
+    ip = ips[0] if ips else ""
+    # ¿la IP es fija? (NetworkManager: ipv4.method manual) o la da el router (auto)
+    metodo = ""
+    rc, activa = _sal(run, ["nmcli", "-t", "-f", "NAME", "connection", "show", "--active"]) if which("nmcli") else (None, "")
+    if rc == 0 and activa:
+        rc2, m = _sal(run, ["nmcli", "-g", "ipv4.method", "connection", "show", activa.splitlines()[0]])
+        metodo = m.strip() if rc2 == 0 else ""
+    if not ip:
+        out.append({"id": "ip", "titulo": "IP de la Pi", "estado": "error", "detalle": "La Pi no tiene IP: no está conectada a la red.", "ayuda": "Conéctala por cable o Wi-Fi."})
+    elif metodo == "manual":
+        out.append({"id": "ip", "titulo": "IP fija", "estado": "ok", "detalle": "La Pi tiene IP fija: %s." % ip, "ayuda": ""})
+    else:
+        out.append({"id": "ip", "titulo": "IP fija", "estado": "aviso", "detalle": "La IP actual es %s y la reparte el router, así que puede cambiar." % ip,
+                    "ayuda": "Pi-hole necesita que no cambie: haz una reserva DHCP en el router (recomendado) o ponla fija con nmcli. Si ya hiciste la reserva, ignora este aviso."})
+    if ins:
+        rc, act = _sal(run, ["systemctl", "is-active", "pihole-FTL"])
+        ok = rc == 0 and act.strip() == "active"
+        out.append({"id": "servicio", "titulo": "Servicio de Pi-hole", "estado": "ok" if ok else "error",
+                    "detalle": "pihole-FTL está en marcha." if ok else "pihole-FTL no está activo.",
+                    "ayuda": "" if ok else "Arráncalo con: sudo systemctl restart pihole-FTL (o sudo pihole -r para repararlo)."})
+        herr = "nslookup" if which("nslookup") else ("dig" if which("dig") else "")
+        if herr:
+            cmd = ["nslookup", "-timeout=4", "doubleclick.net", "127.0.0.1"] if herr == "nslookup" else ["dig", "+short", "+time=4", "doubleclick.net", "@127.0.0.1"]
+            rc, txt = _sal(run, cmd, 12)
+            bloquea = rc is not None and ("0.0.0.0" in txt or ":: " in txt + " " or txt.strip().endswith("::"))
+            out.append({"id": "bloqueo", "titulo": "Bloquea anuncios", "estado": "ok" if bloquea else "error",
+                        "detalle": "doubleclick.net (una web de anuncios) se bloquea correctamente." if bloquea else "Pi-hole no ha bloqueado la web de anuncios de prueba.",
+                        "ayuda": "" if bloquea else "Mira el panel de Pi-hole (http://%s/admin) y que las listas estén descargadas (Tools, Update Gravity)." % (ip or "IP-DE-LA-PI")})
+        else:
+            out.append({"id": "bloqueo", "titulo": "Bloquea anuncios", "estado": "info", "detalle": "No hay nslookup ni dig para probarlo.", "ayuda": "sudo apt install dnsutils"})
+    out.append({"id": "router", "titulo": "Router y aparatos", "estado": "info",
+                "detalle": "Esto solo se puede comprobar desde otro aparato.",
+                "ayuda": "En tu PC (Windows) abre una terminal y escribe: nslookup doubleclick.net . Debe contestar 0.0.0.0 y mostrar como servidor %s." % (ip or "la IP de la Pi")})
+    return out

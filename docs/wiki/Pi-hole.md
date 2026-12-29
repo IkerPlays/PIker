@@ -153,6 +153,10 @@ Debe responder con `0.0.0.0` (o dirección vacía). Eso significa que Pi-hole bl
 2. En el panel de Pi-hole (`http://IP-DE-LA-PI/admin`) deberían subir **«Total queries»** y **«Queries blocked»**.
 3. En Windows puedes comprobarlo con `nslookup doubleclick.net`: debe contestar `0.0.0.0` y mostrar como servidor la IP de la Pi.
 
+## Comprobarlo todo de una vez
+
+En el panel de PIker, pestaña **Pi-hole**, el botón **Comprobar la configuración** revisa por ti: si Pi-hole está instalado, si la IP de la Pi es fija, si el servicio corre y si bloquea una web de anuncios de prueba. Cada fallo trae qué hacer. Lo del router solo se puede comprobar desde otro aparato (te dice cómo).
+
 ## Paso 6. Ver las estadísticas en PIker
 
 En la pestaña **Pi-hole** del panel de PIker se ven consultas, bloqueos y porcentaje, y puedes **pausar el bloqueo** 5 minutos o 1 hora si una web no carga.

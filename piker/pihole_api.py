@@ -23,3 +23,8 @@ def bloqueo(req):
     if not ok:
         raise ApiError(503, msg)
     return 200, {"ok": True}
+
+
+@route("GET", "/api/pihole/comprobar")
+def comprobar(req):
+    return 200, {"pasos": pihole.comprobar()}
