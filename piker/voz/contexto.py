@@ -2,7 +2,7 @@
 import datetime
 import time
 
-from .. import alarmas, audio, config, display, notas, sysinfo, tiempo
+from .. import alarmas, audio, config, display, notas, reproductor, sysinfo, tiempo
 from . import ordenes
 
 
@@ -115,3 +115,27 @@ class Contexto:
         if hoy.get("lluvia_pct") is not None and hoy["lluvia_pct"] >= 40:
             txt += " Hoy hay un %d por ciento de probabilidad de lluvia." % round(hoy["lluvia_pct"])
         return txt
+
+    def musica(self, que):
+        """Controla el reproductor de musica de PIker (el que suena en segundo plano)."""
+        try:
+            if not reproductor.R.disponible():
+                return "Falta instalar mpv para la música: sudo apt install mpv."
+            if que in ("play", "aleatorio"):
+                if reproductor.activo():
+                    if que == "aleatorio":
+                        reproductor.poner_aleatorio(True)
+                        return "Música en orden aleatorio."
+                    reproductor.poner_pausa(False)
+                    return "Sigue la música."
+                reproductor.reproducir_todo(self.cp, self.env, aleatorio=True)
+                return "Pongo música en orden aleatorio."
+            if not reproductor.activo():
+                return "No hay música sonando."
+            {"siguiente": reproductor.siguiente, "anterior": reproductor.anterior, "parar": reproductor.parar,
+             "pausa": lambda: reproductor.poner_pausa(True)}[que]()
+            return {"siguiente": "Siguiente canción.", "anterior": "Canción anterior.", "parar": "Música parada.", "pausa": "Música en pausa."}[que]
+        except ValueError as e:
+            return str(e)
+        except OSError:
+            return "No pude controlar la música."

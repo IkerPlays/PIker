@@ -13,7 +13,7 @@ UNIDADES = {"cero": 0, "un": 1, "uno": 1, "una": 1, "dos": 2, "tres": 3, "cuatro
             "veinticinco": 25, "veintiseis": 26, "veintisiete": 27, "veintiocho": 28, "veintinueve": 29, "treinta": 30, "cuarenta": 40,
             "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100}
 AYUDA = ("Puedo decirte la hora y la fecha, la temperatura y la humedad, poner temporizadores y alarmas, parar la alarma, "
-         "subir o bajar el volumen y el brillo, apuntar notas («anota comprar pan»), decirte el tiempo, activar el modo noche y contarte el estado de la Pi. Para lo demás, se lo pregunto a la IA si está instalada.")
+         "subir o bajar el volumen y el brillo, poner música, pausarla o cambiar de canción, apuntar notas («anota comprar pan»), decirte el tiempo, activar el modo noche y contarte el estado de la Pi. Para lo demás, se lo pregunto a la IA si está instalada.")
 
 
 def normalizar(texto):
@@ -94,6 +94,19 @@ def interpretar(texto):
     t = normalizar(texto)
     if not t:
         return None
+    if re.search(r"\b(musica|cancion|canciones)\b", t) and not re.search(r"\b(volumen|brillo|alarma|temporizador|nota)\b", t) \
+            and not re.match(r"^(anota|apunta|apuntame|anotame|recuerdame)\b", t):
+        if re.search(r"\b(siguiente|salta|otra|proxima|cambia)\b", t):
+            return {"accion": "musica", "que": "siguiente"}
+        if re.search(r"\b(anterior|atras|previa|vuelve)\b", t):
+            return {"accion": "musica", "que": "anterior"}
+        if re.search(r"\b(para|parar|detener|deten|apaga|quita|termina)\b", t):
+            return {"accion": "musica", "que": "parar"}
+        if re.search(r"\b(pausa|pausar|pausala)\b", t):
+            return {"accion": "musica", "que": "pausa"}
+        if re.search(r"\baleatori\w*", t):
+            return {"accion": "musica", "que": "aleatorio"}
+        return {"accion": "musica", "que": "play"}
     if re.search(r"\b(para|parar|apaga|quita|silencia|cancela)\b.*\b(alarma|temporizador|timbre)\b|^(para|silencio|basta|callate)$", t) and "volumen" not in t:
         return {"accion": "parar_alarma"}
     if re.search(r"\bpospon\w*|\bdespues\b.*\balarma|cinco minutos mas", t):
@@ -208,6 +221,8 @@ def ejecutar(orden, ctx):
         return "Hecho." if ctx.parar() else "No hay ninguna alarma sonando."
     if a == "posponer":
         return "Pospuesta cinco minutos." if ctx.posponer() else "No hay ninguna alarma sonando."
+    if a == "musica":
+        return ctx.musica(orden["que"])
     if a == "volumen":
         return ctx.volumen(orden)
     if a == "brillo":

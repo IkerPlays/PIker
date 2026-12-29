@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Boton de voz flotante para el escritorio y el Gaming Mode (en el selector, el panel y el Modo Kiosko ya hay uno en la propia pagina).
+Una ventanita redonda siempre encima, abajo a la derecha. Solo se ve en los modos escritorio y gaming. Necesita python3-tk."""
+import json
+import os
+import subprocess
+import sys
+import threading
+import urllib.request
+
+try:
+    import tkinter as tk
+except ImportError:
+    print("Falta python3-tk (sudo apt install python3-tk)", file=sys.stderr)
+    sys.exit(0)
+
+BASE = "http://127.0.0.1:%s" % os.environ.get("PIKER_PORT", "8080")
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+
+def modo():
+    try:
+        with urllib.request.urlopen(BASE + "/api/modo", timeout=2) as r:
+            return json.loads(r.read().decode()).get("modo", "")
+    except (OSError, ValueError):
+        return ""
+
+
+class Boton:
+    def __init__(self):
+        self.raiz = tk.Tk()
+        self.raiz.title("PIker voz")
+        self.raiz.overrideredirect(True)
+        self.raiz.attributes("-topmost", True)
+        self.lienzo = tk.Canvas(self.raiz, width=64, height=64, highlightthickness=0, bg="#10152b", cursor="hand2")
+        self.lienzo.pack()
+        self.circulo = self.lienzo.create_oval(4, 4, 60, 60, fill="#5b7cff", outline="")
+        self.lienzo.create_text(32, 32, text="MIC", fill="white", font=("sans", 12, "bold"))
+        self.lienzo.bind("<Button-1>", lambda e: self.hablar())
+        self.ocupado = False
+        self.visible = False
+        self.raiz.withdraw()
+        self.vigilar()
+
+    def colocar(self):
+        w, h = self.raiz.winfo_screenwidth(), self.raiz.winfo_screenheight()
+        self.raiz.geometry("64x64+%d+%d" % (w - 84, h - 140))
+
+    def vigilar(self):
+        quiere = modo() in ("escritorio", "gaming")
+        if quiere and not self.visible:
+            self.colocar(); self.raiz.deiconify(); self.visible = True
+        elif not quiere and self.visible:
+            self.raiz.withdraw(); self.visible = False
+        self.raiz.after(2000, self.vigilar)
+
+    def hablar(self):
+        if self.ocupado:
+            return
+        self.ocupado = True
+        self.lienzo.itemconfigure(self.circulo, fill="#e8505b")
+
+        def trabajo():
+            try:
+                subprocess.run([os.path.join(AQUI, "piker-hablar")], timeout=90)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            self.raiz.after(0, self.libre)
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def libre(self):
+        self.ocupado = False
+        self.lienzo.itemconfigure(self.circulo, fill="#5b7cff")
+
+
+if __name__ == "__main__":
+    Boton().raiz.mainloop()

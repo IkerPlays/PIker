@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIker boton de voz
+Comment=Boton flotante de voz en el escritorio y el Gaming Mode
+Exec=/opt/piker/bin/piker-voz-boton
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+Terminal=false

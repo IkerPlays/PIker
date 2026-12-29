@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hablar con PIker
+Comment=Di una orden por voz (temporizador, brillo, preguntas a la IA...)
+Exec=/opt/piker/bin/piker-hablar
+Icon=audio-input-microphone
+Categories=Utility;AudioVideo;
+Terminal=false

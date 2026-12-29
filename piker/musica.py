@@ -2,6 +2,8 @@
 import shutil
 import subprocess
 
+from . import config, reproductor
+
 ACCIONES = {"play": "play", "pausa": "pause", "alternar": "play-pause", "siguiente": "next", "anterior": "previous"}
 
 
@@ -16,8 +18,23 @@ def _pc(args, run=subprocess.run, which=shutil.which):
     return r.returncode, (r.stdout or "").strip()
 
 
+def _local():
+    """Estado del reproductor propio (mpv) si esta sonando, en el mismo formato que el de playerctl."""
+    try:
+        if not reproductor.activo():
+            return None
+        e = reproductor.estado(config.load())
+    except Exception:
+        return None
+    return {"disponible": True, "hay_reproductor": True, "reproduciendo": not e.get("pausa"), "titulo": e.get("titulo", "")[:120], "artista": "",
+            "reproductor": "Música de PIker"}
+
+
 def estado(run=subprocess.run, which=shutil.which):
     """{disponible, hay_reproductor, reproduciendo, titulo, artista, reproductor}"""
+    local = _local()
+    if local:
+        return local
     if not which("playerctl"):
         return {"disponible": False, "hay_reproductor": False}
     rc, out = _pc(["metadata", "--format", "{{status}}\t{{title}}\t{{artist}}\t{{playerName}}"], run, which)
@@ -30,6 +47,13 @@ def estado(run=subprocess.run, which=shutil.which):
 def accion(nombre, run=subprocess.run, which=shutil.which):
     if nombre not in ACCIONES:
         return False, "acción no válida"
+    if _local():                                             # si suena la musica de PIker, los botones mandan sobre ella
+        try:
+            {"play": lambda: reproductor.poner_pausa(False), "pausa": lambda: reproductor.poner_pausa(True), "alternar": reproductor.alternar,
+             "siguiente": reproductor.siguiente, "anterior": reproductor.anterior}[nombre]()
+            return True, ""
+        except OSError:
+            pass
     rc, _ = _pc([ACCIONES[nombre]], run, which)
     if rc is None:
         return False, "Falta playerctl (sudo apt install playerctl)."

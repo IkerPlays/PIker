@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Hablar con PIker desde cualquier sitio (escritorio, Gaming Mode...): graba unos segundos con el micro, entiende la orden y contesta en voz alta.
+#   piker-hablar              escucha y contesta (se puede asociar a una tecla del escritorio)
+#   piker-hablar "texto"      como si lo hubieras dicho
+set -u
+PUERTO="${PIKER_PORT:-8080}"
+BASE="http://127.0.0.1:${PUERTO}"
+avisar() { command -v notify-send >/dev/null && notify-send -t 6000 "PIker" "$1" || echo "$1"; }
+curl -fs -o /dev/null "$BASE/api/arranque" || { avisar "PIker no esta en marcha (systemctl status piker)"; exit 1; }
+if [ $# -gt 0 ]; then
+  CUERPO="$(python3 -c 'import json,sys; print(json.dumps({"texto": " ".join(sys.argv[1:])}))' "$@")"
+  RUTA=/api/voz/ordenar
+else
+  avisar "Escuchando... habla ahora"
+  CUERPO='{}'
+  RUTA=/api/voz/escuchar
+fi
+RESP="$(curl -s -X POST -H 'X-Piker: 1' -H 'Content-Type: application/json' -d "$CUERPO" "$BASE$RUTA")"
+TEXTO="$(printf %s "$RESP" | python3 -c 'import json,sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    d = {}
+print((("«%s»  ->  " % d["texto"]) if d.get("texto") else "") + (d.get("respuesta") or d.get("error") or "No hubo respuesta"))')"
+avisar "$TEXTO"
