@@ -6,6 +6,8 @@ PIKER.registrar({ id: "apps", titulo: "Apps", icono: "i-apps", montar: function 
   var nota = el("p", { clase: "nota" });
   var lista = el("div", { clase: "act-lista" });
   var reg = el("pre", { clase: "act-registro", "aria-label": "Registro de la instalación" });
+  var pip = el("div", { clase: "act-item" });
+  raiz.appendChild(pip);
   raiz.appendChild(nota); raiz.appendChild(lista);
   raiz.appendChild(el("details", {}, [el("summary", { texto: "Ver el registro técnico" }), reg]));
   raiz.appendChild(el("p", { clase: "nota", texto: "Se instalan desde Flathub (hace falta internet) y aparecen en el menú de aplicaciones. La primera vez puede hacer falta cerrar sesión y volver a entrar para verlas. Las actualizaciones las gestiona la pestaña Actualizar." }));
@@ -36,7 +38,27 @@ PIKER.registrar({ id: "apps", titulo: "Apps", icono: "i-apps", montar: function 
     });
     reg.textContent = d.trabajo.registro.join("\n");
   }
-  function cargar() { PIKER.api("GET", "/api/apps").then(pintar).catch(function () { nota.textContent = "No se pudo leer la lista."; }); }
+  function pintarPip(d) {
+    if (!vivo) return;
+    var ocupado = d.trabajo.estado === "en_marcha";
+    pip.textContent = "";
+    var chip = d.instalado ? "Instalado" : (d.compatible ? "Básica" : "Solo en Raspberry Pi");
+    var boton = d.instalado
+      ? el("button", { type: "button", clase: "btn primario", texto: "Abrir Pi-Apps", onclick: function () {
+          PIKER.api("POST", "/api/pipapps/abrir", {}).then(function (r) { PIKER.aviso(r.mensaje); }).catch(function (e) { PIKER.aviso(e.message); }); } })
+      : el("button", { type: "button", clase: "btn primario", texto: ocupado ? "Instalando…" : "Instalar Pi-Apps", onclick: function () {
+          PIKER.api("POST", "/api/pipapps/instalar", {}).then(function () { PIKER.aviso("Instalando Pi-Apps…"); cargarPip(); }).catch(function (e) { PIKER.aviso(e.message); }); } });
+    boton.disabled = ocupado || (!d.instalado && !d.compatible);
+    pip.className = "act-item" + (d.instalado ? " act-hecho" : "");
+    pip.appendChild(el("div", { clase: "act-cab" }, [el("strong", { texto: "Pi-Apps" }), el("span", { clase: "act-chip", texto: chip })]));
+    pip.appendChild(el("div", { clase: "sub", texto: "Una tienda con cientos de apps y juegos hechos para la Raspberry Pi (navegadores, editores, emuladores, herramientas). Se instala con su instalador oficial y tarda unos minutos." + (d.instalado ? "" : " Usa tu usuario «" + (d.usuario || "?") + "».") }));
+    if (d.trabajo.estado === "error") pip.appendChild(el("div", { clase: "sub", texto: "La última instalación falló: mira el registro técnico." }));
+    if (d.trabajo.registro.length) pip.appendChild(el("pre", { clase: "act-registro", texto: d.trabajo.registro.join("\n") }));
+    pip.appendChild(el("div", { clase: "fila" }, [boton]));
+  }
+  function cargarPip() { PIKER.api("GET", "/api/pipapps").then(pintarPip).catch(function () {}); }
+  function cargar() {
+    cargarPip(); PIKER.api("GET", "/api/apps").then(pintar).catch(function () { nota.textContent = "No se pudo leer la lista."; }); }
   cargar();
   var t = setInterval(cargar, 3000);
   return { parar: function () { vivo = false; clearInterval(t); } };

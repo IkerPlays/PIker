@@ -88,6 +88,11 @@ if [ "$RAPIDO" = 0 ] && [ "$SIN_APPS" = 0 ]; then
   "$DESTINO/bin/piker-apps-instalar" --basicas || echo "Aviso: alguna aplicacion no se instalo. Reintentalo desde la pestaña Apps del panel o con: sudo /opt/piker/bin/piker-apps-instalar --basicas"
 fi
 
+if [ "$RAPIDO" = 0 ] && [ "$SIN_APPS" = 0 ] && [ -n "$USUARIO" ]; then
+  echo "==> Pi-Apps (tienda de aplicaciones para Raspberry Pi): puede tardar varios minutos"
+  "$DESTINO/bin/piker-pipapps-instalar" || echo "Aviso: Pi-Apps no se instalo. Reintentalo desde la pestaña Apps o con: sudo /opt/piker/bin/piker-pipapps-instalar"
+fi
+
 echo
 echo "Listo. Reinicia la Pi para ver la pantalla de arranque:  sudo reboot"
 echo "El panel esta en el menu de aplicaciones (PIker) o en http://127.0.0.1:8080/panel"

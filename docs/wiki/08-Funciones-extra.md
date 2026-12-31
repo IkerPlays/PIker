@@ -199,6 +199,8 @@ Para el «cada 30 segundos» **de internet** pon `revisar_min = 1` (no conviene:
 | **VLC** | Vídeo y música de cualquier formato |
 | **Telegram** | Mensajería |
 
+**Pi-Apps** también viene preinstalado: es una tienda con cientos de aplicaciones y juegos hechos para la Raspberry Pi (navegadores, editores, emuladores, herramientas). Se instala con su instalador oficial (`sudo /opt/piker/bin/piker-pipapps-instalar`; deja una copia en `/root/pi-apps-install.sh`), con tu usuario normal, y queda en `~/pi-apps` y en el menú de aplicaciones. En la pestaña Apps hay un botón para instalarlo o abrirlo. Solo funciona en Raspberry Pi (procesador ARM) y necesita que tu usuario pueda usar `sudo` sin contraseña, que es lo normal en Raspberry Pi OS.
+
 Cada app instalada tiene un botón **Abrir** en la pestaña Apps.
 
 **Opcionales (botón Instalar en la pestaña Apps):** Vesktop (otro Discord), Firefox, LibreOffice (>1 GB), GIMP y Audacity.

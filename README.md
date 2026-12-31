@@ -162,5 +162,6 @@ Las órdenes escritas funcionan sin instalar nada. Para hablar: `sudo /opt/piker
 - **Voz en todos los modos**: botón flotante en selector, panel y kiosko; `bin/piker-hablar`; botón Tk (`bin/piker-voz-boton`) en escritorio y gaming (sin probar en una Pi real).
 - **Actualizador**: `piker/actualizador.py` corre como trabajo `systemd-run` fuera del servicio (que está en sandbox). Al arrancar (30 s) y cada `[actualizar] revisar_min` minutos busca novedades de PIker, Pi-hole, Flatpak y apt; `bin/piker-actualizador-aviso` (sesión de usuario) mira cada 30 s y abre la ventana «Actualizaciones».
 - **Apps** (`piker/apps.py`): Legcord (Discord), VLC y Telegram con Flatpak; opcionales Vesktop, Firefox, LibreOffice, GIMP, Audacity. El Discord oficial no tiene versión ARM en Flathub.
+- **Pi-Apps**: `bin/piker-pipapps-instalar` descarga el instalador oficial (`Botspot/pi-apps`), guarda una copia en `/root/pi-apps-install.sh` y lo ejecuta con tu usuario (no admite root). `install.sh` lo hace al final salvo con `--sin-apps`.
 - **SSD**: `sudo bin/piker-ssd-preparar` (asistente con doble confirmación; nunca ofrece la microSD).
 - Se quitaron Jellyfin, Home Assistant y MQTT. Guías nuevas en la wiki: *Pi-hole paso a paso* y *Disco SSD paso a paso*.

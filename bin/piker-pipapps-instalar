@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Instala Pi-Apps (tienda de aplicaciones para Raspberry Pi) con su instalador oficial, usando tu usuario normal.
+#   sudo /opt/piker/bin/piker-pipapps-instalar
+# Guarda una copia del instalador en /root/pi-apps-install.sh para que lo puedas revisar.
+set -u
+[ "$(id -u)" = 0 ] || { echo "Ejecuta con sudo: sudo $0" >&2; exit 1; }
+AQUI="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$AQUI" exec python3 -m piker.pipapps instalar

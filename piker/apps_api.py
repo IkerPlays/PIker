@@ -37,3 +37,27 @@ def abrir(req):
     if not ok:
         raise ApiError(409, msg)
     return 200, {"ok": True, "mensaje": msg}
+
+
+@route("GET", "/api/pipapps")
+def pipapps_estado(req):
+    from . import pipapps
+    return 200, pipapps.estado()
+
+
+@route("POST", "/api/pipapps/instalar")
+def pipapps_instalar(req):
+    from . import pipapps
+    ok, msg = pipapps.lanzar()
+    if not ok:
+        raise ApiError(409 if "ya hay" in msg else 503, msg)
+    return 200, {"ok": True}
+
+
+@route("POST", "/api/pipapps/abrir")
+def pipapps_abrir(req):
+    from . import pipapps
+    ok, msg = pipapps.abrir()
+    if not ok:
+        raise ApiError(409, msg)
+    return 200, {"ok": True, "mensaje": msg}
